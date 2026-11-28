@@ -123,12 +123,12 @@ public partial class AdminPlus
 
     private void AddPermCmd(string perm, string name, string usage, Action<CCSPlayerController?, CommandInfo> handler)
     {
-        AddCommand(name, usage, (caller, info) =>
+        AddConfiguredCommand(name, usage, (caller, info) =>
         {
             if (caller != null && caller.IsValid && !AdminManager.PlayerHasPermissions(caller, perm))
             { caller.Print(Localizer["NoPermission"]); return; }
             handler(caller, info);
-        });
+        }, GetFeatureKey(handler.Method.Name));
     }
 
     private enum TargetScope { Single, TeamT, TeamCT, TeamSpec, All }
@@ -230,7 +230,7 @@ public partial class AdminPlus
             msg = Localizer[key1, args];
 
         foreach (var pl in Utilities.GetPlayers())
-            if (pl.IsValid) pl.Print(msg);
+            if (AdminPlus.IsOperator(pl)) pl.PrintToChat(msg);
     }
 
     private void RememberTimer(CCSPlayerController p, FunTimer key, Timer t)
@@ -632,7 +632,7 @@ public partial class AdminPlus
         var admin = (caller == null || !caller.IsValid) ? Localizer["Console"] : caller.PlayerName;
         string message = Localizer["Cvar.Changed", admin, oldValue.ToString(), value.ToString()];
         
-        PlayerExtensions.PrintToAll(message);
+        PlayerExtensions.PrintToOperators(message);
         
         AdminPlus.LogAction($"{admin} changed gravity from {oldValue} to {value}");
         
@@ -805,12 +805,12 @@ public partial class AdminPlus
         if (teamTok is "ct" or "cts" or "counter" or "counterterrorist")
         {
             _ctDefaultHealth = hp;
-            PlayerExtensions.PrintToAll(Localizer["css_sethp", Localizer["Team.CT"], hp]);
+            PlayerExtensions.PrintToOperators(Localizer["css_sethp", Localizer["Team.CT"], hp]);
         }
         else if (teamTok is "t" or "ts" or "terrorist")
         {
             _tDefaultHealth = hp;
-            PlayerExtensions.PrintToAll(Localizer["css_sethp", Localizer["Team.T"], hp]);
+            PlayerExtensions.PrintToOperators(Localizer["css_sethp", Localizer["Team.T"], hp]);
         }
         else { SendErrorMessage(caller, "NoTeam", Localizer["NoTeam"]); }
     }
@@ -926,7 +926,7 @@ public partial class AdminPlus
         };
         if (team == CsTeam.None) { SendErrorMessage(caller, "NoTeam", Localizer["NoTeam"]); return; }
         foreach (var t in players) t.ChangeTeam(team);
-        PlayerExtensions.PrintToAll(Localizer["css_team", admin, label, TeamDisplay(team == CsTeam.Terrorist ? TargetScope.TeamT : team == CsTeam.CounterTerrorist ? TargetScope.TeamCT : TargetScope.TeamSpec)]);
+        PlayerExtensions.PrintToOperators(Localizer["css_team", admin, label, TeamDisplay(team == CsTeam.Terrorist ? TargetScope.TeamT : team == CsTeam.CounterTerrorist ? TargetScope.TeamCT : TargetScope.TeamSpec)]);
         
         AdminPlus.LogAction($"{admin} changed team for {label} to {TeamDisplay(team == CsTeam.Terrorist ? TargetScope.TeamT : team == CsTeam.CounterTerrorist ? TargetScope.TeamCT : TargetScope.TeamSpec)}");
     }
@@ -939,7 +939,7 @@ public partial class AdminPlus
         var t = players[0];
         var newTeam = t.Team == CsTeam.CounterTerrorist ? CsTeam.Terrorist : CsTeam.CounterTerrorist;
         t.ChangeTeam(newTeam);
-        PlayerExtensions.PrintToAll(Localizer["css_swap", admin, label]);
+        PlayerExtensions.PrintToOperators(Localizer["css_swap", admin, label]);
         
         AdminPlus.LogAction($"{admin} swapped {label} to {TeamDisplay(newTeam == CsTeam.Terrorist ? TargetScope.TeamT : TargetScope.TeamCT)}");
     }
@@ -1010,7 +1010,7 @@ public partial class AdminPlus
 
         var fallback = _menuInvokerName;
         var admin = (caller == null || !caller.IsValid) ? (string.IsNullOrEmpty(fallback) ? Localizer["Console"] : fallback) : caller.PlayerName;
-        PlayerExtensions.PrintToAll(Localizer["css_clean", admin]);
+        PlayerExtensions.PrintToOperators(Localizer["css_clean", admin]);
         
         AddTimer(0.1f, () => {
             _ = Discord.SendAdminActionLog("clean", "Server", 0UL, admin, caller?.SteamID ?? 0UL, "", this);
@@ -1120,7 +1120,7 @@ public partial class AdminPlus
             AddTimer(1.0f, tp);
             AddTimer(1.5f, tp);
 
-            PlayerExtensions.PrintToAll(Localizer["css_hrespawn", admin, label]);
+            PlayerExtensions.PrintToOperators(Localizer["css_hrespawn", admin, label]);
             
             AddTimer(0.1f, () => {
                 _ = Discord.SendAdminActionLog("hrespawn", t.PlayerName, t.SteamID, admin, caller?.SteamID ?? 0UL, "", this);
@@ -1139,14 +1139,14 @@ public partial class AdminPlus
         if (colorArg == "off")
         {
             foreach (var t in players) GlowPawn(t, Color.White);
-            PlayerExtensions.PrintToAll(Localizer["css_glow_off", admin, label]);
+            PlayerExtensions.PrintToOperators(Localizer["css_glow_off", admin, label]);
             
         }
         else
         {
             if (!TryParseColor(colorArg, out var color)) { SendErrorMessage(caller, "ColorNotFound", Localizer["ColorNotFound"]); return; }
             foreach (var t in players) GlowPawn(t, color);
-            PlayerExtensions.PrintToAll(Localizer["css_glow", admin, label, colorArg]);
+            PlayerExtensions.PrintToOperators(Localizer["css_glow", admin, label, colorArg]);
             
         }
         
@@ -1168,13 +1168,13 @@ public partial class AdminPlus
         if (colorArg == "off")
         {
             foreach (var t in players) GlowPawn(t, Color.White);
-            PlayerExtensions.PrintToAll(Localizer["css_color_off", admin, label]);
+            PlayerExtensions.PrintToOperators(Localizer["css_color_off", admin, label]);
         }
         else
         {
             if (!TryParseColor(colorArg, out var color)) { SendErrorMessage(caller, "ColorNotFound", Localizer["ColorNotFound"]); return; }
             foreach (var t in players) GlowPawn(t, color);
-            PlayerExtensions.PrintToAll(Localizer["css_color", admin, label, colorArg]);
+            PlayerExtensions.PrintToOperators(Localizer["css_color", admin, label, colorArg]);
         }
     }
 
@@ -1227,7 +1227,7 @@ public partial class AdminPlus
             if (_activeShakes.TryGetValue(t.SteamID, out var sh) && sh != null && sh.IsValid)
             { try { sh.AcceptInput("StopShake"); sh.Remove(); } catch { } _activeShakes.Remove(t.SteamID); }
         }
-        PlayerExtensions.PrintToAll(Localizer["css_unshake", admin, label]);
+        PlayerExtensions.PrintToOperators(Localizer["css_unshake", admin, label]);
         
         AdminPlus.LogAction($"{admin} unshook {label}");
     }
@@ -1270,7 +1270,7 @@ public partial class AdminPlus
         if (!ResolveTargets(caller, info.GetArg(1), true, true, false, out var players, out var admin, out var label, out _, true))
         { SendErrorMessage(caller, "OnlyAlive", Localizer["OnlyAlive"]); return; }
         foreach (var t in players) { OverlayBlindOff(t); StopTimer(t, FunTimer.Blind); }
-        PlayerExtensions.PrintToAll(Localizer["css_unblind", admin, label]);
+        PlayerExtensions.PrintToOperators(Localizer["css_unblind", admin, label]);
         
         AdminPlus.LogAction($"{admin} unblinded {label}");
     }

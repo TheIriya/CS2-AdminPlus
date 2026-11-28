@@ -65,41 +65,41 @@ public partial class AdminPlus
     {
         LoadInstalledMaps();
 
-        AddCommand("kick", Localizer["Kick.Usage"], CmdKick);
+        AddConfiguredCommand("kick", Localizer["Kick.Usage"], CmdKick);
         // Avoid intercepting the engine/server startup command, e.g. "+map de_cache".
-        AddCommand("css_map", Localizer["Map.Usage"], CmdChangeMapClientOnly);
-        AddCommand("wsmap", Localizer["Map.Usage"], CmdChangeWorkshopMap);
-        AddCommand("workshop", Localizer["Map.Usage"], CmdChangeWorkshopMap);
-        AddCommand("rcon", Localizer["Rcon.Usage"], CmdRcon);
-        AddCommand("cvar", Localizer["Cvar.Usage"], CmdCvar);
-        AddCommand("who", Localizer["Who.Usage"], CmdWho);
-        AddCommand("rr", Localizer["Round.Usage"], CmdRestartRound);
+        AddConfiguredCommand("css_map", Localizer["Map.Usage"], CmdChangeMapClientOnly);
+        AddConfiguredCommand("wsmap", Localizer["Map.Usage"], CmdChangeWorkshopMap);
+        AddConfiguredCommand("workshop", Localizer["Map.Usage"], CmdChangeWorkshopMap);
+        AddConfiguredCommand("rcon", Localizer["Rcon.Usage"], CmdRcon);
+        AddConfiguredCommand("cvar", Localizer["Cvar.Usage"], CmdCvar);
+        AddConfiguredCommand("who", Localizer["Who.Usage"], CmdWho);
+        AddConfiguredCommand("rr", Localizer["Round.Usage"], CmdRestartRound);
 
-        AddCommand("css_kick", "Kick a player from console", CmdKick);
-        AddCommand("css_wsmap", "Change workshop map from console", CmdChangeWorkshopMap);
-        AddCommand("css_workshop", "Change workshop map from console", CmdChangeWorkshopMap);
-        AddCommand("css_rcon", "Send RCON command from console", CmdRcon);
-        AddCommand("css_cvar", "Get/Set cvar value from console", CmdCvar);
-        AddCommand("css_who", "Show player info from console", CmdWho);
-        AddCommand("css_rr", "Restart round from console", CmdRestartRound);
+        AddConfiguredCommand("css_kick", "Kick a player from console", CmdKick);
+        AddConfiguredCommand("css_wsmap", "Change workshop map from console", CmdChangeWorkshopMap);
+        AddConfiguredCommand("css_workshop", "Change workshop map from console", CmdChangeWorkshopMap);
+        AddConfiguredCommand("css_rcon", "Send RCON command from console", CmdRcon);
+        AddConfiguredCommand("css_cvar", "Get/Set cvar value from console", CmdCvar);
+        AddConfiguredCommand("css_who", "Show player info from console", CmdWho);
+        AddConfiguredCommand("css_rr", "Restart round from console", CmdRestartRound);
 
-        AddCommand("css_players", "List all players in console", CmdPlayers);
+        AddConfiguredCommand("css_players", "List all players in console", CmdPlayers);
 
-        AddCommand("css_slap", "Slap a player", CmdSlap);
-        AddCommand("css_slay", "Slay a player", CmdSlay);
-        AddCommand("css_rename", "Rename a player", CmdRename);
-        AddCommand("css_money", "Set player money", CmdMoney);
-        AddCommand("css_armor", "Set player armor", CmdArmor);
+        AddConfiguredCommand("css_slap", "Slap a player", CmdSlap);
+        AddConfiguredCommand("css_slay", "Slay a player", CmdSlay);
+        AddConfiguredCommand("css_rename", "Rename a player", CmdRename);
+        AddConfiguredCommand("css_money", "Set player money", CmdMoney);
+        AddConfiguredCommand("css_armor", "Set player armor", CmdArmor);
 
-        AddCommand("slap", Localizer["Slap.Usage"], CmdSlap);
-        AddCommand("slay", Localizer["Slay.Usage"], CmdSlay);
-        AddCommand("money", Localizer["Money.Usage"], CmdMoney);
-        AddCommand("armor", Localizer["Armor.Usage"], CmdArmor);
+        AddConfiguredCommand("slap", Localizer["Slap.Usage"], CmdSlap);
+        AddConfiguredCommand("slay", Localizer["Slay.Usage"], CmdSlay);
+        AddConfiguredCommand("money", Localizer["Money.Usage"], CmdMoney);
+        AddConfiguredCommand("armor", Localizer["Armor.Usage"], CmdArmor);
 
         foreach (var alias in MapAliases.Keys)
         {
             _pluginChatCommands.Add(alias);
-            AddCommand(alias, $"Change map alias: {alias}", (caller, info) =>
+            AddConfiguredCommand(alias, $"Change map alias: {alias}", (caller, info) =>
             {
                 if (caller != null && (!caller.IsValid || !AdminManager.PlayerHasPermissions(caller, "@css/generic")))
                 {
@@ -108,7 +108,7 @@ public partial class AdminPlus
                 }
 
                 ForceChangeMap(caller, MapAliases[alias]);
-            });
+            }, "changeMap");
         }
     }
 
@@ -161,7 +161,7 @@ public partial class AdminPlus
         string executorName = GetExecutorNameCommand(caller);
         string targetName = target.PlayerName;
 
-        PlayerExtensions.PrintToAll(Localizer["Player.Kick.Success", executorName, EscapeForStringFormat(targetName), reason]);
+        PlayerExtensions.PrintToOperators(Localizer["Player.Kick.Success", executorName, EscapeForStringFormat(targetName), reason]);
 
         if (caller == null)
 
@@ -387,7 +387,7 @@ public partial class AdminPlus
                 : Localizer["css_slay<multiple>", adminName, targets.Count];
         }
         
-        PlayerExtensions.PrintToAll(message);
+        PlayerExtensions.PrintToOperators(message);
         
         AdminPlus.LogAction($"{adminName} slayed {label}");
 
@@ -420,7 +420,7 @@ public partial class AdminPlus
         string executorName = GetExecutorNameCommand(caller);
         string targetName = t.PlayerName;
         
-        PlayerExtensions.PrintToAll(Localizer["Player.Rename.Success", executorName, EscapeForStringFormat(targetName), EscapeForStringFormat(SanitizeName(newName))]);
+        PlayerExtensions.PrintToOperators(Localizer["Player.Rename.Success", executorName, EscapeForStringFormat(targetName), EscapeForStringFormat(SanitizeName(newName))]);
 
         AddTimer(0.1f, () => {
             _ = Discord.SendAdminActionLog("rename", targetName, t.SteamID, executorName, caller?.SteamID ?? 0, $"New name: {newName}", this);
@@ -542,7 +542,7 @@ public partial class AdminPlus
                 : Localizer["css_money<multiple>", adminName, targets.Count, moneyAmount];
         }
         
-        PlayerExtensions.PrintToAll(message);
+        PlayerExtensions.PrintToOperators(message);
         
         AdminPlus.LogAction($"{adminName} set money for {label} to {moneyAmount}");
 
@@ -676,7 +676,7 @@ public partial class AdminPlus
                 : Localizer["css_armor<multiple>", adminName, targets.Count, armorAmount];
         }
         
-        PlayerExtensions.PrintToAll(message);
+        PlayerExtensions.PrintToOperators(message);
         
         AdminPlus.LogAction($"{adminName} set armor for {label} to {armorAmount}");
 
@@ -779,8 +779,8 @@ public partial class AdminPlus
 
         if (kickedCount > 0)
         {
-            PlayerExtensions.PrintToAll(Localizer["Team.Kick.Success", executorName, teamName, reason]);
-            PlayerExtensions.PrintToAll(Localizer["Team.Kick.PlayerCount", kickedCount]);
+            PlayerExtensions.PrintToOperators(Localizer["Team.Kick.Success", executorName, teamName, reason]);
+            PlayerExtensions.PrintToOperators(Localizer["Team.Kick.PlayerCount", kickedCount]);
         }
     }
 
@@ -827,8 +827,8 @@ public partial class AdminPlus
 
         if (affectedCount > 0)
         {
-            PlayerExtensions.PrintToAll(Localizer["Team.Money.Success", executorName, teamName, moneyAmount]);
-            PlayerExtensions.PrintToAll(Localizer["Team.Money.PlayerCount", affectedCount]);
+            PlayerExtensions.PrintToOperators(Localizer["Team.Money.Success", executorName, teamName, moneyAmount]);
+            PlayerExtensions.PrintToOperators(Localizer["Team.Money.PlayerCount", affectedCount]);
         }
     }
 
@@ -883,8 +883,8 @@ public partial class AdminPlus
 
         if (affectedCount > 0)
         {
-            PlayerExtensions.PrintToAll(Localizer["Team.Armor.Success", executorName, teamName, armorAmount]);
-            PlayerExtensions.PrintToAll(Localizer["Team.Armor.PlayerCount", affectedCount]);
+            PlayerExtensions.PrintToOperators(Localizer["Team.Armor.Success", executorName, teamName, armorAmount]);
+            PlayerExtensions.PrintToOperators(Localizer["Team.Armor.PlayerCount", affectedCount]);
         }
     }
 
@@ -942,7 +942,7 @@ public partial class AdminPlus
         }
 
         string executorName = GetExecutorNameCommand(caller);
-        PlayerExtensions.PrintToAll(Localizer["Map.WorkshopChanged", executorName, workshopId]);
+        PlayerExtensions.PrintToOperators(Localizer["Map.WorkshopChanged", executorName, workshopId]);
         Server.ExecuteCommand($"host_workshop_map {workshopId}");
     }
 
@@ -1021,7 +1021,7 @@ public partial class AdminPlus
         else
             Console.WriteLine($"[AdminPlus] {message}");
         
-        PlayerExtensions.PrintToAll(message);
+        PlayerExtensions.PrintToOperators(message);
     }
 
 
@@ -1063,7 +1063,7 @@ public partial class AdminPlus
         Server.ExecuteCommand("mp_restartgame 1");
 
         string executorName = GetExecutorNameCommand(caller);
-        PlayerExtensions.PrintToAll(Localizer["Round.Restarted", executorName]);
+        PlayerExtensions.PrintToOperators(Localizer["Round.Restarted", executorName]);
     }
 
     private void CmdPlayers(CCSPlayerController? caller, CommandInfo info)
@@ -1087,7 +1087,7 @@ public partial class AdminPlus
             Server.ExecuteCommand($"host_workshop_map {workshopId}");
 
             var executorName = GetExecutorNameCommand(caller);
-            PlayerExtensions.PrintToAll(Localizer["Map.WorkshopChanged", executorName, workshopId]);
+            PlayerExtensions.PrintToOperators(Localizer["Map.WorkshopChanged", executorName, workshopId]);
             return;
         }
 
@@ -1102,7 +1102,7 @@ public partial class AdminPlus
 
         AdminPlus.LogAction($"{executor} changed map to {targetMap}");
 
-        PlayerExtensions.PrintToAll(Localizer["Map.Changed", executor, targetMap]);
+        PlayerExtensions.PrintToOperators(Localizer["Map.Changed", executor, targetMap]);
 
         AddTimer(4.0f, () =>
         {

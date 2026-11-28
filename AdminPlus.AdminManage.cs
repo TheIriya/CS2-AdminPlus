@@ -505,15 +505,15 @@ public partial class AdminPlus
 
     public void RegisterAdminManageCommands()
     {
-        AddCommand("addadmin", Localizer["Admin.Add.Usage"], CmdAddAdmin);
-        AddCommand("removeadmin", Localizer["Admin.Remove.Usage"], CmdRemoveAdmin);
-        AddCommand("adminlist", Localizer["Admin.List.Header"], CmdAdminList);
-        AddCommand("adminreload", Localizer["Admin.Reload.Usage"], CmdAdminReload);
+        AddConfiguredCommand("addadmin", Localizer["Admin.Add.Usage"], CmdAddAdmin);
+        AddConfiguredCommand("removeadmin", Localizer["Admin.Remove.Usage"], CmdRemoveAdmin);
+        AddConfiguredCommand("adminlist", Localizer["Admin.List.Header"], CmdAdminList);
+        AddConfiguredCommand("adminreload", Localizer["Admin.Reload.Usage"], CmdAdminReload);
 
-        AddCommand("css_addadmin", "Add admin from console", CmdAddAdmin);
-        AddCommand("css_removeadmin", "Remove admin from console", CmdRemoveAdmin);
-        AddCommand("css_adminlist", "List admins from console", CmdAdminList);
-        AddCommand("css_adminreload", "Reload admin cache from config files", CmdAdminReload);
-        AddCommand("css_admin_reload", "Reload admin cache from config files", CmdAdminReload);
+        AddConfiguredCommand("css_addadmin", "Add admin from console", CmdAddAdmin);
+        AddConfiguredCommand("css_removeadmin", "Remove admin from console", CmdRemoveAdmin);
+        AddConfiguredCommand("css_adminlist", "List admins from console", CmdAdminList);
+        AddConfiguredCommand("css_adminreload", "Reload admin cache from config files", CmdAdminReload);
+        AddConfiguredCommand("css_admin_reload", "Reload admin cache from config files", CmdAdminReload);
     }
 }

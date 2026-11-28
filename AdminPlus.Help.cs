@@ -29,7 +29,7 @@ public partial class AdminPlus
 
     public void RegisterHelpCommands()
     {
-        AddCommand("css_adminhelp", "Detailed help for admin commands", CmdAdminHelp);
+        AddConfiguredCommand("css_adminhelp", "Detailed help for admin commands", CmdAdminHelp);
     }
 
     private void CmdAdminHelp(CCSPlayerController? caller, CommandInfo info)

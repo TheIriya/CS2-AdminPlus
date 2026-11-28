@@ -17,7 +17,7 @@ Advanced CounterStrikeSharp admin plugin with comprehensive features: ban/kick s
 - 📢 **Chat Commands**: Admin say, center say, HUD messages
 - 🔒 **Reservation System**: Admin priority slots and player management
 - 📊 **Report System**: Player-to-player reporting with Discord integration  
-- 🌍 **Multi-language**: English, Turkish, French, Russian, German, and Brazilian Portuguese support
+- 🌍 **Multi-language**: Simplified Chinese default, plus English, Turkish, French, Russian, German, and Brazilian Portuguese
 - 📝 **Advanced Logging**: All actions logged to files and 7 different Discord webhook channels
 - 🔗 **Discord Integration**: Server status, ban logs, admin commands, communication logs, connection tracking, chat logs, and report system
 - 🔔 **Smart Notifications**: Intelligent admin alerts based on action importance and type
@@ -31,9 +31,14 @@ Advanced CounterStrikeSharp admin plugin with comprehensive features: ban/kick s
 ## 🚀 Installation
 
 1. Download the latest release
-2. Extract all files from the zip to `csgo/addons/counterstrikesharp/plugins/`
-3. Copy language files to `csgo/addons/counterstrikesharp/plugins/AdminPlus/lang/`
-4. Restart your server
+2. Extract the `AdminPlus` folder from the zip to `csgo/addons/counterstrikesharp/plugins/`
+3. Restart your server
+
+### Build a release package
+
+Run `dotnet restore AdminPlus.sln`, then `dotnet build AdminPlus.sln -c Release --no-restore`.
+The build creates `BuildOutput/plugins/AdminPlus/`, which can be copied directly into the server's CounterStrikeSharp `plugins/` directory.
+For a GitHub release, zip the `AdminPlus/` folder as `AdminPlus-<version>.zip`. Build output and .NET intermediate files are excluded from Git.
 
 ## ⚙️ Configuration
 
@@ -43,7 +48,27 @@ The plugin uses file-based storage:
 - `csgo/cfg/banned_ip.cfg` - IP bans
 - `csgo/addons/counterstrikesharp/plugins/AdminPlus/communication_data.json` - Mute/gag data
 - `csgo/addons/counterstrikesharp/plugins/AdminPlus/adminplus-discord.json` - Discord webhook configuration
+- `csgo/addons/counterstrikesharp/plugins/AdminPlus/adminplus_config.json` - Default language, operator notification permission, and per-feature switches
 - `csgo/addons/counterstrikesharp/plugins/AdminPlus/adminplus_menu_config.json` - In-game menu key bindings (created automatically on first load)
+
+### 🔧 Plugin configuration (`adminplus_config.json`)
+
+AdminPlus creates this file on first load. Every registered command feature is enabled by default. Aliases share the same switch, and disabling a feature also hides its related admin-menu options where applicable.
+
+```json
+{
+  "defaultLanguage": "zh-CN",
+  "operatorPermission": "@css/generic",
+  "features": {
+    "adminMenu": false,
+    "changeMap": false,
+    "give": false,
+    "slay": false
+  }
+}
+```
+
+Set any entry in `features` to `false` to disable it. Unlisted feature entries default to enabled. Restart or reload AdminPlus after editing this file. Operator notifications are sent to players with the configured permission or `@css/root`.
 
 ### 🎮 Menu configuration (`adminplus_menu_config.json`)
 
@@ -317,12 +342,13 @@ The plugin features a powerful built-in menu system, accessible via `css_admin`:
 
 ## 🌍 Localization
 
-The plugin currently supports **English**, **Turkish**, **French**, **Russian**, **German**, and **Brazilian Portuguese** languages with customizable messages through translation files.
+The plugin supports **Simplified Chinese**, **English**, **Turkish**, **French**, **Russian**, **German**, and **Brazilian Portuguese** through customizable translation files. The default language is Simplified Chinese and can be changed in `adminplus_config.json`.
 
 ### 🌍 Multi-language Support
 
 Current language support:
-- 🇺🇸 **English** - Primary language ✅
+- 🇨🇳 **Simplified Chinese** - Default language ✅
+- 🇺🇸 **English** - Translation ✅
 - 🇹🇷 **Turkish** - Full translation with modern color-coded messages ✅
 - 🇫🇷 **French** - Full translation with modern color-coded messages (Thanks to felyjyn) ✅
 - 🇷🇺 **Russian** - Full translation with modern color-coded messages added in v1.0.3 ✅
@@ -338,7 +364,6 @@ We're working on adding support for additional languages:
 - 🇱🇻 Latvian (Latviešu)
 - 🇵🇱 Polish (Polski)
 - 🇵🇹 Portuguese (Português)
-- 🇨🇳 Chinese (Simplified) (中文简体)
 
 ### 🤝 Contribute Translations
 
@@ -386,7 +411,13 @@ Quick map access with aliases:
 
 ## 📋 Changelog
 
-### 🔧 Version 1.0.8 (Latest)
+### 🔧 Version 1.0.9 (Latest)
+- **Localization**: Added complete Simplified Chinese translations and made Chinese the default language.
+- **Configuration**: Added per-feature switches in `adminplus_config.json`, including map changes, weapon gives, slay, and the admin menu.
+- **Operator messages**: Admin action notifications are limited to operators, configurable with `operatorPermission`.
+- **Release packaging**: Added a direct-install plugin package and excluded build intermediates from the Git source tree.
+
+### 🔧 Version 1.0.8
 - **Compatibility**: CounterStrikeSharp API updated to `1.0.368`
 - **Menu system**
   - Menu input handling aligned with MenuManager-style snapshot + `HasFlag` detection (fixes **R** not closing the menu)
@@ -498,7 +529,7 @@ Quick map access with aliases:
 If you encounter any issues or bugs:
 1. Check the [GitHub Issues](https://github.com/debr1sj/CS2-AdminPlus/issues) first
 2. Create a new issue with:
-   - **Plugin version**: AdminPlus v1.0.8
+   - **Plugin version**: AdminPlus v1.0.9
    - **CounterStrikeSharp version**: Your CSS version
    - **Error logs**: Any console errors
    - **Steps to reproduce**: How to trigger the bug

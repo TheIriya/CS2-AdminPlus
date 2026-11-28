@@ -32,19 +32,20 @@ public partial class AdminPlus
 
     public void RegisterChatCommands()
     {
+        EnsureFeatureConfigEntry("adminChat");
         AddCommandListener("say", OnChatSayListener, HookMode.Pre);
         AddCommandListener("say_team", OnChatSayListener, HookMode.Pre);
 
-        AddCommand("asay", Localizer["Asay.Usage"], CmdASay);
-        AddCommand("csay", Localizer["Csay.Usage"], CmdCSay);
-        AddCommand("hsay", Localizer["Hsay.Usage"], CmdHSay);
-        AddCommand("psay", Localizer["Psay.Usage"], CmdPSay);
+        AddConfiguredCommand("asay", Localizer["Asay.Usage"], CmdASay);
+        AddConfiguredCommand("csay", Localizer["Csay.Usage"], CmdCSay);
+        AddConfiguredCommand("hsay", Localizer["Hsay.Usage"], CmdHSay);
+        AddConfiguredCommand("psay", Localizer["Psay.Usage"], CmdPSay);
 
-        AddCommand("css_asay", "Admin say (console)", CmdASay);
-        AddCommand("css_csay", "Center say (console)", CmdCSay);
-        AddCommand("css_hsay", "HUD say (console)", CmdHSay);
-        AddCommand("css_psay", "Private say (console)", CmdPSay);
-        AddCommand("css_say", "Say to all (console)", CmdSayAll);
+        AddConfiguredCommand("css_asay", "Admin say (console)", CmdASay);
+        AddConfiguredCommand("css_csay", "Center say (console)", CmdCSay);
+        AddConfiguredCommand("css_hsay", "HUD say (console)", CmdHSay);
+        AddConfiguredCommand("css_psay", "Private say (console)", CmdPSay);
+        AddConfiguredCommand("css_say", "Say to all (console)", CmdSayAll);
     }
 
     private static bool HasChatPermission(CCSPlayerController? p)
@@ -63,37 +64,48 @@ public partial class AdminPlus
 
             if (cmd.Equals("say_team", StringComparison.OrdinalIgnoreCase) && text.StartsWith("@"))
             {
+                if (!HasChatPermission(caller))
+                    return HookResult.Continue;
+
+                if (!IsFeatureEnabled("adminChat"))
+                    return HookResult.Handled;
+
                 var msg = text.Length >= 2 && text[1] == ' ' ? text[2..] : text[1..];
                 if (!string.IsNullOrWhiteSpace(msg))
                 {
                     var adminChatMessage = string.Format(CultureInfo.InvariantCulture, Localizer["css_adminchat"], caller.PlayerName ?? caller.SteamID.ToString(), msg);
-                    Server.PrintToChatAll(adminChatMessage);
+                    PlayerExtensions.PrintToOperators(adminChatMessage);
                 }
                 return HookResult.Handled;
             }
 
             if (cmd.Equals("say", StringComparison.OrdinalIgnoreCase) && text.StartsWith("@") && HasChatPermission(caller))
             {
+                if (!IsFeatureEnabled("adminSay"))
+                    return HookResult.Handled;
+
                 var msg = text.Length >= 2 && text[1] == ' ' ? text[2..] : text[1..];
                 if (!string.IsNullOrWhiteSpace(msg))
                 {
                     var adminMessage = string.Format(CultureInfo.InvariantCulture, Localizer["css_asay"], caller.PlayerName ?? caller.SteamID.ToString(), msg);
-                    Server.PrintToChatAll(adminMessage);
+                    PlayerExtensions.PrintToOperators(adminMessage);
                 }
                 return HookResult.Handled;
             }
 
             if (text.StartsWith("!asay ", StringComparison.OrdinalIgnoreCase))
-            { if (HasChatPermission(caller)) SendASay(caller, text[6..]); return HookResult.Handled; }
+            { if (IsFeatureEnabled("adminSay") && HasChatPermission(caller)) SendASay(caller, text[6..]); return HookResult.Handled; }
 
             if (text.StartsWith("!csay ", StringComparison.OrdinalIgnoreCase))
-            { if (HasChatPermission(caller)) SendCSay(caller, text[6..]); return HookResult.Handled; }
+            { if (IsFeatureEnabled("centerSay") && HasChatPermission(caller)) SendCSay(caller, text[6..]); return HookResult.Handled; }
 
             if (text.StartsWith("!hsay ", StringComparison.OrdinalIgnoreCase))
-            { if (HasChatPermission(caller)) SendHSay(caller, text[6..]); return HookResult.Handled; }
+            { if (IsFeatureEnabled("hudSay") && HasChatPermission(caller)) SendHSay(caller, text[6..]); return HookResult.Handled; }
 
             if (text.StartsWith("!psay ", StringComparison.OrdinalIgnoreCase))
             {
+                if (!IsFeatureEnabled("privateSay"))
+                    return HookResult.Handled;
                 if (!HasChatPermission(caller)) return HookResult.Handled;
                 var raw = text[6..];
                 var parts = raw.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
@@ -115,7 +127,7 @@ public partial class AdminPlus
             }
 
             if (text.StartsWith("!say ", StringComparison.OrdinalIgnoreCase))
-            { if (HasChatPermission(caller)) SendSayAll(caller, text[5..]); return HookResult.Handled; }
+            { if (IsFeatureEnabled("sayAll") && HasChatPermission(caller)) SendSayAll(caller, text[5..]); return HookResult.Handled; }
 
             return HookResult.Continue;
         }
@@ -128,7 +140,7 @@ public partial class AdminPlus
     private void SendSayAll(CCSPlayerController from, string message)
     {
         var line = string.Format(CultureInfo.InvariantCulture, Localizer["css_say"], from.PlayerName ?? from.SteamID.ToString(), message);
-        Server.PrintToChatAll(line);
+        PlayerExtensions.PrintToEveryone(line);
     }
 
     private void SendASay(CCSPlayerController from, string message)
@@ -234,7 +246,7 @@ public partial class AdminPlus
         if (caller == null)
         {
             var line = string.Format(CultureInfo.InvariantCulture, Localizer["css_say"], Localizer["Console"], msg).ReplaceColorTags();
-            PlayerExtensions.PrintToAll(line);
+            PlayerExtensions.PrintToEveryone(line);
             return;
         }
         SendSayAll(caller, msg);

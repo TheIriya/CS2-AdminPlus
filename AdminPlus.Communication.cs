@@ -110,29 +110,29 @@ public partial class AdminPlus
 
     public void RegisterCommunicationCommands()
     {
-        AddCommand("mute", Localizer["Mute.Usage"], CmdMute);
-        AddCommand("gag", Localizer["Gag.Usage"], CmdGag);
-        AddCommand("unmute", Localizer["Unmute.Usage"], CmdUnmute);
-        AddCommand("ungag", Localizer["Ungag.Usage"], CmdUngag);
-        AddCommand("mutelist", Localizer["MuteList.Header"], CmdMuteList);
-        AddCommand("gaglist", Localizer["GagList.Header"], CmdGagList);
+        AddConfiguredCommand("mute", Localizer["Mute.Usage"], CmdMute);
+        AddConfiguredCommand("gag", Localizer["Gag.Usage"], CmdGag);
+        AddConfiguredCommand("unmute", Localizer["Unmute.Usage"], CmdUnmute);
+        AddConfiguredCommand("ungag", Localizer["Ungag.Usage"], CmdUngag);
+        AddConfiguredCommand("mutelist", Localizer["MuteList.Header"], CmdMuteList);
+        AddConfiguredCommand("gaglist", Localizer["GagList.Header"], CmdGagList);
 
-        AddCommand("silence", Localizer["Silence.Usage"], CmdSilence);
-        AddCommand("unsilence", Localizer["Unsilence.Usage"], CmdUnsilence);
+        AddConfiguredCommand("silence", Localizer["Silence.Usage"], CmdSilence);
+        AddConfiguredCommand("unsilence", Localizer["Unsilence.Usage"], CmdUnsilence);
 
-        AddCommand("css_mute", "Mute a player from console", CmdMute);
-        AddCommand("css_gag", "Gag a player from console", CmdGag);
-        AddCommand("css_unmute", "Unmute a player from console", CmdUnmute);
-        AddCommand("css_ungag", "Ungag a player from console", CmdUngag);
-        AddCommand("css_mutelist", "List muted players from console", CmdMuteList);
-        AddCommand("css_gaglist", "List gagged players from console", CmdGagList);
+        AddConfiguredCommand("css_mute", "Mute a player from console", CmdMute);
+        AddConfiguredCommand("css_gag", "Gag a player from console", CmdGag);
+        AddConfiguredCommand("css_unmute", "Unmute a player from console", CmdUnmute);
+        AddConfiguredCommand("css_ungag", "Ungag a player from console", CmdUngag);
+        AddConfiguredCommand("css_mutelist", "List muted players from console", CmdMuteList);
+        AddConfiguredCommand("css_gaglist", "List gagged players from console", CmdGagList);
 
-        AddCommand("css_silence", "Mute+Gag a player from console", CmdSilence);
-        AddCommand("css_unsilence", "Remove mute+gag from a player (console)", CmdUnsilence);
+        AddConfiguredCommand("css_silence", "Mute+Gag a player from console", CmdSilence);
+        AddConfiguredCommand("css_unsilence", "Remove mute+gag from a player (console)", CmdUnsilence);
         
-        AddCommand("css_cleanall", "Clean all punishments manually", CmdCleanAll);
-        AddCommand("css_cleanmute", "Clean all mute punishments manually", CmdCleanMute);
-        AddCommand("css_cleangag", "Clean all gag punishments manually", CmdCleanGag);
+        AddConfiguredCommand("css_cleanall", "Clean all punishments manually", CmdCleanAll);
+        AddConfiguredCommand("css_cleanmute", "Clean all mute punishments manually", CmdCleanMute);
+        AddConfiguredCommand("css_cleangag", "Clean all gag punishments manually", CmdCleanGag);
         
     }
 
@@ -495,9 +495,9 @@ public partial class AdminPlus
         string targetName = SanitizeName(target.PlayerName);
 
         if (duration == 0)
-            PlayerExtensions.PrintToAll(Localizer["PermaSILENCE", executorName, targetName, reason]);
+            PlayerExtensions.PrintToOperators(Localizer["PermaSILENCE", executorName, targetName, reason]);
         else
-            PlayerExtensions.PrintToAll(Localizer["SILENCE", executorName, targetName, duration, reason]);
+            PlayerExtensions.PrintToOperators(Localizer["SILENCE", executorName, targetName, duration, reason]);
 
         LogAction($"{executorName} silenced {targetName} ({target.SteamID}) for {duration} minutes. Reason: {reason}");
     }
@@ -531,7 +531,7 @@ public partial class AdminPlus
         string executorName = GetExecutorName(caller);
         string targetName = SanitizeName(target.PlayerName);
 
-        PlayerExtensions.PrintToAll(Localizer["Unsilence", executorName, targetName]);
+        PlayerExtensions.PrintToOperators(Localizer["Unsilence", executorName, targetName]);
         LogAction($"{executorName} unsilenced {targetName} ({target.SteamID})");
     }
 
@@ -633,9 +633,9 @@ public partial class AdminPlus
         string targetName = SanitizeName(target.PlayerName);
 
         if (duration == 0)
-            PlayerExtensions.PrintToAll(Localizer[$"Perma{type}Reason", executorName, targetName, reason]);
+            PlayerExtensions.PrintToOperators(Localizer[$"Perma{type}Reason", executorName, targetName, reason]);
         else
-            PlayerExtensions.PrintToAll(Localizer[$"{type}Reason", executorName, targetName, duration, reason]);
+            PlayerExtensions.PrintToOperators(Localizer[$"{type}Reason", executorName, targetName, duration, reason]);
 
         LogAction($"{executorName} {type.ToLower()}ed {targetName} ({target.SteamID}) for {duration} minutes. Reason: {reason}");
     }
@@ -663,7 +663,7 @@ public partial class AdminPlus
         string executorName = GetExecutorName(caller);
         string targetName = SanitizeName(target.PlayerName);
 
-        PlayerExtensions.PrintToAll(Localizer[$"Un{type.ToLower()}", executorName, targetName]);
+        PlayerExtensions.PrintToOperators(Localizer[$"Un{type.ToLower()}", executorName, targetName]);
         LogAction($"{executorName} un{type.ToLower()}ed {targetName} ({target.SteamID})");
     }
 

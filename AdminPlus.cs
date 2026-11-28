@@ -31,7 +31,7 @@ namespace AdminPlus;
 public partial class AdminPlus : BasePlugin
 {
     public override string ModuleName => "AdminPlus";
-    public override string ModuleVersion => "1.0.8";
+    public override string ModuleVersion => "1.0.9";
     public override string ModuleAuthor => "Debr1sj";
 
     internal static string BannedUserPath = string.Empty;
@@ -105,6 +105,7 @@ public partial class AdminPlus : BasePlugin
 
         EnsureAdminConfigFiles();
         EnsurePluginDataFiles();
+        LoadPluginConfigFile();
         LoadMenuConfigFile();
 
             BannedUserPath = Path.Combine(Server.GameDirectory, "csgo/cfg/banned_user.cfg");
@@ -132,6 +133,7 @@ public partial class AdminPlus : BasePlugin
         RegisterHelpCommands();
         
         RegisterReportCommands();
+        SavePluginConfigFile();
         RegisterListener<Listeners.OnTick>(OnInternalMenuTick);
         AddCommandListener("say", OnInternalMenuSay, HookMode.Pre);
         AddCommandListener("say_team", OnInternalMenuSay, HookMode.Pre);
@@ -161,12 +163,13 @@ public partial class AdminPlus : BasePlugin
     {
         base.OnAllPluginsLoaded(hotReload);
         
-        AddCommand("admins", Localizer["Admins.Usage"], CmdAdmins);
-        AddCommand("css_admins", "List online admins in console", CmdAdmins);
+        AddConfiguredCommand("admins", Localizer["Admins.Usage"], CmdAdmins);
+        AddConfiguredCommand("css_admins", "List online admins in console", CmdAdmins);
         RegisterHideAdminCommands();
         LoadImmunity();
-        AddCommand("version", "Print AdminPlus name and version to console", CmdPluginVersion);
-        AddCommand("css_version", "Print AdminPlus name and version to console", CmdPluginVersion);
+        AddConfiguredCommand("version", "Print AdminPlus name and version to console", CmdPluginVersion);
+        AddConfiguredCommand("css_version", "Print AdminPlus name and version to console", CmdPluginVersion);
+        SavePluginConfigFile();
         
         RegisterListener<Listeners.OnClientAuthorized>((slot, id) =>
         {
@@ -412,7 +415,7 @@ public partial class AdminPlus : BasePlugin
         var steamId = player.SteamID.ToString();
         var ip = player.IpAddress ?? "-";
 
-        PlayerExtensions.PrintToAll(Localizer["Ban.Blocked.Connect", safeName, steamId, banType]);
+        PlayerExtensions.PrintToOperators(Localizer["Ban.Blocked.Connect", safeName, steamId, banType]);
         Console.WriteLine(Localizer["Ban.Blocked.Console", safeName, steamId, ip, banType, banKey]);
     }
 
@@ -721,6 +724,18 @@ public partial class AdminPlus : BasePlugin
         return false;
     }
 
+    internal static bool IsOperator(CCSPlayerController? player)
+    {
+        if (player == null || !player.IsValid || player.IsBot)
+            return false;
+
+        var permission = string.IsNullOrWhiteSpace(_pluginConfigFile.OperatorPermission)
+            ? "@css/generic"
+            : _pluginConfigFile.OperatorPermission;
+
+        return _instance?.HasEffectivePermission(player, permission) == true;
+    }
+
     internal static string GetServerAddress()
     {
         if (!string.IsNullOrWhiteSpace(Discord.ConfiguredServerAddress))
@@ -914,8 +929,8 @@ public partial class AdminPlus : BasePlugin
 
     private void RegisterReportCommands()
     {
-        AddCommand("css_report", "Report a player", OnReportCommand);
-        AddCommand("css_calladmin", "Call an admin", OnReportCommand);
+        AddConfiguredCommand("css_report", "Report a player", OnReportCommand);
+        AddConfiguredCommand("css_calladmin", "Call an admin", OnReportCommand);
     }
 
 
@@ -1124,29 +1139,33 @@ public static class PlayerExtensions
             controller.PrintToChat(message);
     }
     
-        public static void PrintToAll(string message)
+    public static void PrintToOperators(string message)
+        => PrintToRecipients(message, AdminPlus.IsOperator);
+
+    public static void PrintToEveryone(string message)
+        => PrintToRecipients(message, player => player.IsValid && !player.IsBot);
+
+    private static void PrintToRecipients(string message, Func<CCSPlayerController, bool> includePlayer)
+    {
+        try
         {
-            try
+            var prefix = AdminPlus._instance?.Localizer?["Prefix"] ?? "";
+            string fullMessage = !string.IsNullOrEmpty(prefix) ? $"{prefix} {message}" : message;
+
+            if (Server.MaxPlayers <= 0)
             {
-                var prefix = AdminPlus._instance?.Localizer?["Prefix"] ?? "";
-                string fullMessage = !string.IsNullOrEmpty(prefix) ? $"{prefix} {message}" : message;
-                
-                if (Server.MaxPlayers <= 0)
-                {
-                    Console.WriteLine($"[AdminPlus] {fullMessage}");
-                    return;
-                }
-                
-                foreach (var player in Utilities.GetPlayers().Where(p => p.IsValid && !p.IsBot))
-                {
-                    player.PrintToChat(fullMessage);
-                }
+                Console.WriteLine($"[AdminPlus] {fullMessage}");
+                return;
             }
-            catch (Exception ex)
-            {
-                AdminPlus.LogError($"PrintToAll error: {ex.Message}");
-                Console.WriteLine($"[AdminPlus] {message}");
-            }
+
+            foreach (var player in Utilities.GetPlayers().Where(includePlayer))
+                player.PrintToChat(fullMessage);
         }
+        catch (Exception ex)
+        {
+            AdminPlus.LogError($"PrintToAll error: {ex.Message}");
+            Console.WriteLine($"[AdminPlus] {message}");
+        }
+    }
     
 }

@@ -38,8 +38,8 @@ public partial class AdminPlus
 
     private void RegisterHideAdminCommands()
     {
-        AddCommand("hideadmin", Localizer["HideAdmin.Usage"], CmdHideAdmin);
-        AddCommand("css_hideadmin", "Toggle hiding all admins from !admins list", CmdHideAdmin);
+        AddConfiguredCommand("hideadmin", Localizer["HideAdmin.Usage"], CmdHideAdmin);
+        AddConfiguredCommand("css_hideadmin", "Toggle hiding all admins from !admins list", CmdHideAdmin);
     }
 
     private void CmdHideAdmin(CCSPlayerController? caller, CommandInfo info)

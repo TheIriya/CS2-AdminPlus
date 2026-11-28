@@ -48,26 +48,26 @@ public partial class AdminPlus
 
     public void RegisterVoteCommands()
     {
-        AddCommand("vote", Localizer["Vote.Usage"], CmdVote);
-        AddCommand("votemap", Localizer["VoteMap.Usage"], CmdVoteMap);
-        AddCommand("rvote", Localizer["Rvote.Usage"], CmdRevote);
-        AddCommand("cancelvote", Localizer["CancelVote.Usage"], CmdCancelVote);
+        AddConfiguredCommand("vote", Localizer["Vote.Usage"], CmdVote);
+        AddConfiguredCommand("votemap", Localizer["VoteMap.Usage"], CmdVoteMap);
+        AddConfiguredCommand("rvote", Localizer["Rvote.Usage"], CmdRevote);
+        AddConfiguredCommand("cancelvote", Localizer["CancelVote.Usage"], CmdCancelVote);
 
-        AddCommand("votekick", Localizer["VoteKick.Usage"], CmdVoteKick);
-        AddCommand("voteban", Localizer["VoteBan.Usage"], CmdVoteBan);
-        AddCommand("votegag", Localizer["VoteGag.Usage"], CmdVoteGag);
-        AddCommand("votemute", Localizer["VoteMute.Usage"], CmdVoteMute);
-        AddCommand("votesilence", Localizer["VoteSilence.Usage"], CmdVoteSilence);
+        AddConfiguredCommand("votekick", Localizer["VoteKick.Usage"], CmdVoteKick);
+        AddConfiguredCommand("voteban", Localizer["VoteBan.Usage"], CmdVoteBan);
+        AddConfiguredCommand("votegag", Localizer["VoteGag.Usage"], CmdVoteGag);
+        AddConfiguredCommand("votemute", Localizer["VoteMute.Usage"], CmdVoteMute);
+        AddConfiguredCommand("votesilence", Localizer["VoteSilence.Usage"], CmdVoteSilence);
 
-        AddCommand("css_vote", "Create a vote from console", CmdVote);
-        AddCommand("css_votemap", "Create a map vote from console", CmdVoteMap);
-        AddCommand("css_rvote", "Revote from console", CmdRevote);
-        AddCommand("css_cancelvote", "Cancel vote from console", CmdCancelVote);
-        AddCommand("css_votekick", "Create a kick vote from console", CmdVoteKick);
-        AddCommand("css_voteban", "Create a ban vote from console", CmdVoteBan);
-        AddCommand("css_votegag", "Create a gag vote from console", CmdVoteGag);
-        AddCommand("css_votemute", "Create a mute vote from console", CmdVoteMute);
-        AddCommand("css_votesilence", "Create a silence vote from console", CmdVoteSilence);
+        AddConfiguredCommand("css_vote", "Create a vote from console", CmdVote);
+        AddConfiguredCommand("css_votemap", "Create a map vote from console", CmdVoteMap);
+        AddConfiguredCommand("css_rvote", "Revote from console", CmdRevote);
+        AddConfiguredCommand("css_cancelvote", "Cancel vote from console", CmdCancelVote);
+        AddConfiguredCommand("css_votekick", "Create a kick vote from console", CmdVoteKick);
+        AddConfiguredCommand("css_voteban", "Create a ban vote from console", CmdVoteBan);
+        AddConfiguredCommand("css_votegag", "Create a gag vote from console", CmdVoteGag);
+        AddConfiguredCommand("css_votemute", "Create a mute vote from console", CmdVoteMute);
+        AddConfiguredCommand("css_votesilence", "Create a silence vote from console", CmdVoteSilence);
     }
 
     private void CmdVote(CCSPlayerController? caller, CommandInfo info)
@@ -251,7 +251,7 @@ public partial class AdminPlus
         }
 
         string startMessage = Localizer["Vote.Started", _voteInitiator, question];
-        PlayerExtensions.PrintToAll(startMessage);
+        PlayerExtensions.PrintToEveryone(startMessage);
 
         _voteTimer = AddTimer(_voteTimeLimit, () => EndVote());
         
@@ -278,7 +278,7 @@ public partial class AdminPlus
         {
             string baseMessage = Localizer["Vote.CountdownWithRevote"];
             string countdownMessage = baseMessage.Replace("{0}", _remainingTime.ToString());
-            PlayerExtensions.PrintToAll(countdownMessage);
+            PlayerExtensions.PrintToEveryone(countdownMessage);
         }
 
         if (_remainingTime <= 0)
@@ -484,7 +484,7 @@ public partial class AdminPlus
 
         CloseAllVoteMenus();
 
-        PlayerExtensions.PrintToAll(Localizer["Vote.Ended"]);
+        PlayerExtensions.PrintToEveryone(Localizer["Vote.Ended"]);
 
         var winner = _voteResults.OrderByDescending(x => x.Value).FirstOrDefault();
         int totalVotes = _voteResults.Values.Sum();
@@ -505,12 +505,12 @@ public partial class AdminPlus
         {
             string voteDetails = string.Join(" - ", winners.Select(w => $"{ChatColors.Blue}{w.Key}{ChatColors.Default} [{ChatColors.Green}{w.Value} VOTES{ChatColors.Default}]"));
             string tieMessage = string.Format(CultureInfo.InvariantCulture, Localizer["Vote.TieWithVotes"], voteDetails);
-            PlayerExtensions.PrintToAll(tieMessage);
+            PlayerExtensions.PrintToEveryone(tieMessage);
         }
         else
         {
             string winnerMessage = string.Format(CultureInfo.InvariantCulture, Localizer["Vote.WinnerWithVotes"], winner.Key, winner.Value);
-            PlayerExtensions.PrintToAll(winnerMessage);
+            PlayerExtensions.PrintToEveryone(winnerMessage);
         }
     }
 
@@ -563,7 +563,7 @@ public partial class AdminPlus
             if (!string.IsNullOrEmpty(_voteMapName))
             {
                 string mapToChange = _voteMapName;
-                PlayerExtensions.PrintToAll(Localizer["VoteMap.Changed", mapToChange]);
+                PlayerExtensions.PrintToEveryone(Localizer["VoteMap.Changed", mapToChange]);
                 
                 AddTimer(4.0f, () =>
                 {
@@ -586,7 +586,7 @@ public partial class AdminPlus
         {
             string reason = Localizer["Reason.VoteResult"];
             Server.ExecuteCommand($"kickid {_targetPlayer.UserId} \"{reason}\"");
-            PlayerExtensions.PrintToAll(Localizer["VoteKick.Success", _targetPlayer.PlayerName]);
+            PlayerExtensions.PrintToEveryone(Localizer["VoteKick.Success", _targetPlayer.PlayerName]);
         }
     }
 
@@ -610,7 +610,7 @@ public partial class AdminPlus
             }
 
             _targetPlayer.Disconnect(NetworkDisconnectionReason.NETWORK_DISCONNECT_STEAM_BANNED);
-            PlayerExtensions.PrintToAll(Localizer["VoteBan.Success", _targetPlayer.PlayerName]);
+            PlayerExtensions.PrintToEveryone(Localizer["VoteBan.Success", _targetPlayer.PlayerName]);
             
             string durationText = FormatDiscordBanDurationMinutes(minutes);
             _ = Discord.SendBanLog(playerName, steamId, "Vote System", reason, durationText, false, this);
@@ -622,7 +622,7 @@ public partial class AdminPlus
         if (_targetPlayer != null && _targetPlayer.IsValid)
         {
             ApplyPunishment(_targetPlayer, "GAG", 30, Localizer["Reason.VoteResult"], null);
-            PlayerExtensions.PrintToAll(Localizer["VoteGag.Success", _targetPlayer.PlayerName]);
+            PlayerExtensions.PrintToEveryone(Localizer["VoteGag.Success", _targetPlayer.PlayerName]);
         }
     }
 
@@ -631,7 +631,7 @@ public partial class AdminPlus
         if (_targetPlayer != null && _targetPlayer.IsValid)
         {
             ApplyPunishment(_targetPlayer, "MUTE", 30, Localizer["Reason.VoteResult"], null);
-            PlayerExtensions.PrintToAll(Localizer["VoteMute.Success", _targetPlayer.PlayerName]);
+            PlayerExtensions.PrintToEveryone(Localizer["VoteMute.Success", _targetPlayer.PlayerName]);
         }
     }
 
@@ -641,7 +641,7 @@ public partial class AdminPlus
         {
             ApplyPunishment(_targetPlayer, "MUTE", 30, Localizer["Reason.VoteResult"], null);
             ApplyPunishment(_targetPlayer, "GAG", 30, Localizer["Reason.VoteResult"], null);
-            PlayerExtensions.PrintToAll(Localizer["VoteSilence.Success", _targetPlayer.PlayerName]);
+            PlayerExtensions.PrintToEveryone(Localizer["VoteSilence.Success", _targetPlayer.PlayerName]);
         }
     }
 
@@ -691,7 +691,7 @@ public partial class AdminPlus
         _isVoteInProgress = false;
 
         string cancelMessage = Localizer["Vote.Cancelled", _voteInitiator];
-        PlayerExtensions.PrintToAll(cancelMessage);
+        PlayerExtensions.PrintToEveryone(cancelMessage);
 
         CloseAllVoteMenus();
 

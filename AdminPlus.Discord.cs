@@ -869,7 +869,7 @@ public static class Discord
 
     public static void RegisterDiscordCommands(AdminPlus plugin)
     {
-        plugin.AddCommand("css_discord_status", "Send server status to Discord", (player, commandInfo) => OnDiscordStatusCommand(plugin, player, commandInfo));
+        plugin.AddConfiguredCommand("css_discord_status", "Send server status to Discord", (player, commandInfo) => OnDiscordStatusCommand(plugin, player, commandInfo), "discordStatus");
     }
 
     [CommandHelper(minArgs: 0, usage: "", whoCanExecute: CommandUsage.CLIENT_AND_SERVER)]

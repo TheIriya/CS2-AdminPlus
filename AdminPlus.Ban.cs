@@ -40,21 +40,21 @@ public partial class AdminPlus
 
     public void RegisterBanCommands()
     {
-        AddCommand("ban", Localizer["Ban.Usage"], CmdBan);
-        AddCommand("ipban", Localizer["IpBan.Usage"], CmdIpBan);
-        AddCommand("unban", Localizer["Unban.Usage"], CmdUnban);
-        AddCommand("lastban", Localizer["LastBan.Header"], CmdLastBan);
-        AddCommand("baninfo", Localizer["BanInfo.Usage"], CmdBanInfo);
+        AddConfiguredCommand("ban", Localizer["Ban.Usage"], CmdBan);
+        AddConfiguredCommand("ipban", Localizer["IpBan.Usage"], CmdIpBan);
+        AddConfiguredCommand("unban", Localizer["Unban.Usage"], CmdUnban);
+        AddConfiguredCommand("lastban", Localizer["LastBan.Header"], CmdLastBan);
+        AddConfiguredCommand("baninfo", Localizer["BanInfo.Usage"], CmdBanInfo);
 
-        AddCommand("css_ban", "Ban a player from console", CmdBan);
-        AddCommand("css_ipban", "IP ban a player from console", CmdIpBan);
-        AddCommand("css_unban", "Unban a player from console", CmdUnban);
-        AddCommand("css_lastban", "Show last disconnected players", CmdLastBan);
-        AddCommand("css_baninfo", "Show ban info", CmdBanInfo);
+        AddConfiguredCommand("css_ban", "Ban a player from console", CmdBan);
+        AddConfiguredCommand("css_ipban", "IP ban a player from console", CmdIpBan);
+        AddConfiguredCommand("css_unban", "Unban a player from console", CmdUnban);
+        AddConfiguredCommand("css_lastban", "Show last disconnected players", CmdLastBan);
+        AddConfiguredCommand("css_baninfo", "Show ban info", CmdBanInfo);
         
-        AddCommand("css_cleanbans", "Clean all bans from console", CmdCleanBans);
-        AddCommand("css_cleanipbans", "Clean all IP bans from console", CmdCleanIpBans);
-        AddCommand("css_cleansteambans", "Clean all SteamID bans from console", CmdCleanSteamBans);
+        AddConfiguredCommand("css_cleanbans", "Clean all bans from console", CmdCleanBans);
+        AddConfiguredCommand("css_cleanipbans", "Clean all IP bans from console", CmdCleanIpBans);
+        AddConfiguredCommand("css_cleansteambans", "Clean all SteamID bans from console", CmdCleanSteamBans);
     }
 
     private void CmdBan(CCSPlayerController? caller, CommandInfo info)
@@ -169,8 +169,8 @@ public partial class AdminPlus
             File.WriteAllLines(BannedUserPath, SteamBans.Values.Select(x => x.line));
             
             string durationText = minutes == 0 ? Localizer["Duration.Forever"] : Localizer["Duration.Temporary", minutes];
-            PlayerExtensions.PrintToAll(Localizer["Team.Ban.Success", executorName, teamName, durationText, reason]);
-            PlayerExtensions.PrintToAll(Localizer["Team.Ban.PlayerCount", bannedCount]);
+            PlayerExtensions.PrintToOperators(Localizer["Team.Ban.Success", executorName, teamName, durationText, reason]);
+            PlayerExtensions.PrintToOperators(Localizer["Team.Ban.PlayerCount", bannedCount]);
 
             LogAction($"{executorName} banned {bannedCount} players from {teamName} for {minutes} minutes. Reason: {reason}");
             
@@ -252,9 +252,9 @@ public partial class AdminPlus
         string executorName = GetExecutorName(caller);
 
         if (minutes == 0)
-            PlayerExtensions.PrintToAll(Localizer["Player.Ban.Success", executorName, safeName, Localizer["Duration.Forever"], reason]);
+            PlayerExtensions.PrintToOperators(Localizer["Player.Ban.Success", executorName, safeName, Localizer["Duration.Forever"], reason]);
         else
-            PlayerExtensions.PrintToAll(Localizer["Player.Ban.Success", executorName, safeName, Localizer["Duration.Temporary", minutes], reason]);
+            PlayerExtensions.PrintToOperators(Localizer["Player.Ban.Success", executorName, safeName, Localizer["Duration.Temporary", minutes], reason]);
 
         LogAction($"{executorName} banned {safeName} ({steamId}) [IP:{ip}] for {minutes} minutes. Reason: {reason}");
         
@@ -345,9 +345,9 @@ public partial class AdminPlus
         string executorName = GetExecutorName(caller);
 
         if (target != null)
-            PlayerExtensions.PrintToAll(Localizer["IpBan.AddedNick", executorName, displayName, reason]);
+            PlayerExtensions.PrintToOperators(Localizer["IpBan.AddedNick", executorName, displayName, reason]);
         else
-            PlayerExtensions.PrintToAll(Localizer["IpBan.AddedIp", executorName, ip, reason]);
+            PlayerExtensions.PrintToOperators(Localizer["IpBan.AddedIp", executorName, ip, reason]);
 
         LogAction($"{executorName} IP banned {displayName} ({ip}). Reason: {reason}");
         
@@ -444,7 +444,7 @@ public partial class AdminPlus
 
         if (removed)
         {
-            PlayerExtensions.PrintToAll(Localizer["Unban.Success", executorName, key]);
+            PlayerExtensions.PrintToOperators(Localizer["Unban.Success", executorName, key]);
             LogAction($"{executorName} unbanned {key}");
             
             AddTimer(0.1f, () => {
@@ -579,7 +579,7 @@ public partial class AdminPlus
                         File.WriteAllLines(BannedIpPath, IpBans.Values.Select(x => x.line));
                     }
 
-                    PlayerExtensions.PrintToAll(Localizer["IpBan.AddedIp", admin.PlayerName, ip, reason]);
+                    PlayerExtensions.PrintToOperators(Localizer["IpBan.AddedIp", admin.PlayerName, ip, reason]);
                     LogAction($"{admin.PlayerName} ip-banned {safeName} ({ip}). Reason: {reason}");
                 }
                 else
@@ -595,9 +595,9 @@ public partial class AdminPlus
                     }
 
                     if (minutes == 0)
-                        PlayerExtensions.PrintToAll(Localizer["Player.Ban.Success", admin.PlayerName, safeName, Localizer["Duration.Forever"], reason]);
+                        PlayerExtensions.PrintToOperators(Localizer["Player.Ban.Success", admin.PlayerName, safeName, Localizer["Duration.Forever"], reason]);
                     else
-                        PlayerExtensions.PrintToAll(Localizer["Player.Ban.Success", admin.PlayerName, safeName, Localizer["Duration.Temporary", minutes], reason]);
+                        PlayerExtensions.PrintToOperators(Localizer["Player.Ban.Success", admin.PlayerName, safeName, Localizer["Duration.Temporary", minutes], reason]);
 
                     LogAction($"{admin.PlayerName} banned {safeName} ({steamId}) [IP:{ip}] for {minutes} minutes. Reason: {reason}");
                 }

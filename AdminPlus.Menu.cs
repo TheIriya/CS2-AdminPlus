@@ -36,11 +36,11 @@ public partial class AdminPlus
 
     public void RegisterMenuCommands()
     {
-        AddCommand("admin", Localizer["Menu.AdminDesc"], AdminMenu);
-        AddCommand("css_admin", "Open admin menu from console", AdminMenu);
-        AddCommand("css_adminmenu", "Open admin menu from console", AdminMenu);
-        AddCommand("banlist", Localizer["BanList.Header"], BanListMenu);
-        AddCommand("css_banlist", "Show ban list menu from console", BanListMenu);
+        AddConfiguredCommand("admin", Localizer["Menu.AdminDesc"], AdminMenu, "adminMenu");
+        AddConfiguredCommand("css_admin", "Open admin menu from console", AdminMenu, "adminMenu");
+        AddConfiguredCommand("css_adminmenu", "Open admin menu from console", AdminMenu, "adminMenu");
+        AddConfiguredCommand("banlist", Localizer["BanList.Header"], BanListMenu);
+        AddConfiguredCommand("css_banlist", "Show ban list menu from console", BanListMenu);
     }
 
     private string GetExecutorNameMenu(CCSPlayerController? caller)
@@ -50,6 +50,9 @@ public partial class AdminPlus
 
     public void AdminMenu(CCSPlayerController? caller, CommandInfo info)
     {
+        if (!IsFeatureEnabled("adminMenu"))
+            return;
+
         bool isConsoleCommand = caller == null;
         
         if (isConsoleCommand)
@@ -73,12 +76,23 @@ public partial class AdminPlus
         var menu = CreateMenu(Localizer["Menu.Title"]);
         List<ChatMenuOptionData> options = [];
 
-        if (HasEffectivePermission(caller, "@css/root"))
+        if (HasEffectivePermission(caller, "@css/root") &&
+            (IsFeatureEnabled("addAdmin") || IsFeatureEnabled("removeAdmin") || IsFeatureEnabled("adminList")))
             options.Add(new ChatMenuOptionData(Localizer["Menu.Option.AdminManage"], () => ShowAdminManageMenu(caller)));
 
-        options.Add(new ChatMenuOptionData(Localizer["Menu.ServerCommands"], () => ShowServerCommands(caller)));
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Option.PlayerCommands"], () => ShowPlayerCommands(caller)));
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Fun.Title"], () => ShowFunRootMenu(caller)));
+        if (IsFeatureEnabled("changeMap") || IsFeatureEnabled("cleanGroundWeapons") || IsFeatureEnabled("restartRound"))
+            options.Add(new ChatMenuOptionData(Localizer["Menu.ServerCommands"], () => ShowServerCommands(caller)));
+        if (IsFeatureEnabled("ban") || IsFeatureEnabled("kick") || IsFeatureEnabled("slay") ||
+            IsFeatureEnabled("slap") || IsFeatureEnabled("mute") || IsFeatureEnabled("gag") ||
+            IsFeatureEnabled("silence") || IsFeatureEnabled("respawn") ||
+            IsFeatureEnabled("money") || IsFeatureEnabled("armor") || IsFeatureEnabled("team"))
+            options.Add(new ChatMenuOptionData(Localizer["Menu.Option.PlayerCommands"], () => ShowPlayerCommands(caller)));
+        if (AnyFeatureEnabled(
+            "beacon", "freeze", "unfreeze", "gravity", "bury", "unBury", "shake", "unShake",
+            "blind", "unBlind", "cleanGroundWeapons", "goto", "bring", "hRespawn", "drug",
+            "unDrug", "glow", "color", "respawn", "noclip", "give", "strip", "setTeamHealth",
+            "hp", "speed", "unSpeed", "god", "team", "swap"))
+            options.Add(new ChatMenuOptionData(Localizer["Menu.Fun.Title"], () => ShowFunRootMenu(caller)));
 
         foreach (var menuOptionData in options)
         {
@@ -104,11 +118,16 @@ public partial class AdminPlus
         var m = CreateMenu(Localizer["Menu.Fun.Title"]);
         if (m == null) return;
         
-        m.AddMenuOption(Localizer["Menu.Fun.Cat.Teleport"], (p, o) => ShowFunTeleportMenu(admin));
-        m.AddMenuOption(Localizer["Menu.Fun.Cat.PlayerFx"], (p, o) => ShowFunPlayerFxMenu(admin));
-        m.AddMenuOption(Localizer["Menu.Fun.Cat.Weapons"], (p, o) => ShowFunWeaponsMenu(admin));
-        m.AddMenuOption(Localizer["Menu.Fun.Cat.Physics"], (p, o) => ShowFunPhysicsMenu(admin));
-        m.AddMenuOption(Localizer["Menu.Fun.Cat.Visual"], (p, o) => ShowFunVisualMenu(admin));
+        if (AnyFeatureEnabled("goto", "bring", "respawn", "hRespawn"))
+            m.AddMenuOption(Localizer["Menu.Fun.Cat.Teleport"], (p, o) => ShowFunTeleportMenu(admin));
+        if (AnyFeatureEnabled("beacon", "freeze", "unfreeze", "blind", "unBlind", "drug", "unDrug", "shake", "unShake"))
+            m.AddMenuOption(Localizer["Menu.Fun.Cat.PlayerFx"], (p, o) => ShowFunPlayerFxMenu(admin));
+        if (AnyFeatureEnabled("give", "strip", "cleanGroundWeapons"))
+            m.AddMenuOption(Localizer["Menu.Fun.Cat.Weapons"], (p, o) => ShowFunWeaponsMenu(admin));
+        if (AnyFeatureEnabled("noclip", "speed", "unSpeed", "god", "hp", "setTeamHealth"))
+            m.AddMenuOption(Localizer["Menu.Fun.Cat.Physics"], (p, o) => ShowFunPhysicsMenu(admin));
+        if (AnyFeatureEnabled("glow", "color"))
+            m.AddMenuOption(Localizer["Menu.Fun.Cat.Visual"], (p, o) => ShowFunVisualMenu(admin));
         {
             m.ExitButton = true;
             OpenMenu(admin, m);
@@ -450,7 +469,8 @@ public partial class AdminPlus
         var m = CreateMenu(Localizer["Menu.Fun.Cat.TeamOps"]);
         if (m == null) return;
 
-        m.AddMenuOption(Localizer["Menu.Fun.TeamOps.Team"], (p, o) =>
+        if (IsFeatureEnabled("team"))
+            m.AddMenuOption(Localizer["Menu.Fun.TeamOps.Team"], (p, o) =>
         {
             ShowTargetMenu(admin, Localizer["Menu.Fun.Prompt.SelectTarget"], target =>
             {
@@ -465,7 +485,8 @@ public partial class AdminPlus
             }, onlyAlive: true);
         });
 
-        m.AddMenuOption(Localizer["Menu.Fun.TeamOps.Swap"], (p, o) =>
+        if (IsFeatureEnabled("swap"))
+            m.AddMenuOption(Localizer["Menu.Fun.TeamOps.Swap"], (p, o) =>
         {
             ShowTargetMenu(admin, Localizer["Menu.Fun.Prompt.SelectTarget"], target =>
             {
@@ -540,9 +561,12 @@ public partial class AdminPlus
         var menu = CreateMenu(Localizer["Menu.AdminManage"]);
         if (menu == null) return;
 
-        menu.AddMenuOption(Localizer["Menu.Option.AddAdmin"], (ply, opt) => ShowAddAdminPlayerMenu(admin));
-        menu.AddMenuOption(Localizer["Menu.Option.RemoveAdmin"], (ply, opt) => OpenRemoveAdminMenu(admin));
-        menu.AddMenuOption(Localizer["Menu.Option.ListAdmins"], (ply, opt) => ShowAdminListMenu(admin));
+        if (IsFeatureEnabled("addAdmin"))
+            menu.AddMenuOption(Localizer["Menu.Option.AddAdmin"], (ply, opt) => ShowAddAdminPlayerMenu(admin));
+        if (IsFeatureEnabled("removeAdmin"))
+            menu.AddMenuOption(Localizer["Menu.Option.RemoveAdmin"], (ply, opt) => OpenRemoveAdminMenu(admin));
+        if (IsFeatureEnabled("adminList"))
+            menu.AddMenuOption(Localizer["Menu.Option.ListAdmins"], (ply, opt) => ShowAdminListMenu(admin));
 
         menu.ExitButton = true;
         OpenMenu(admin, menu);
@@ -550,6 +574,7 @@ public partial class AdminPlus
 
     private void ShowAddAdminPlayerMenu(CCSPlayerController admin)
     {
+        if (!IsFeatureEnabled("addAdmin")) return;
         if (!HasEffectivePermission(admin, "@css/root"))
         {
             admin.Print(Localizer["NoPermission"]);
@@ -577,6 +602,7 @@ public partial class AdminPlus
 
     private void ShowAddAdminGroupMenu(CCSPlayerController admin, string steamId, string playerName)
     {
+        if (!IsFeatureEnabled("addAdmin")) return;
         if (!HasEffectivePermission(admin, "@css/root"))
         {
             admin.Print(Localizer["NoPermission"]);
@@ -601,6 +627,7 @@ public partial class AdminPlus
 
     private void ShowAddAdminImmunityMenu(CCSPlayerController admin, string steamId, string playerName, string group)
     {
+        if (!IsFeatureEnabled("addAdmin")) return;
         if (!HasEffectivePermission(admin, "@css/root"))
         {
             admin.Print(Localizer["NoPermission"]);
@@ -632,6 +659,7 @@ public partial class AdminPlus
 
     private void ShowAddAdminConfirmMenu(CCSPlayerController admin, string steamId, string playerName, string group, int immunity)
     {
+        if (!IsFeatureEnabled("addAdmin")) return;
         if (!HasEffectivePermission(admin, "@css/root"))
         {
             admin.Print(Localizer["NoPermission"]);
@@ -687,6 +715,7 @@ public partial class AdminPlus
 
     private void OpenRemoveAdminMenu(CCSPlayerController admin)
     {
+        if (!IsFeatureEnabled("removeAdmin")) return;
         if (!HasEffectivePermission(admin, "@css/root"))
         {
             admin.Print(Localizer["NoPermission"]);
@@ -727,6 +756,7 @@ public partial class AdminPlus
 
     private void ShowRemoveAdminConfirmMenu(CCSPlayerController admin, string steamId, string name, int immunity)
     {
+        if (!IsFeatureEnabled("removeAdmin")) return;
         if (!HasEffectivePermission(admin, "@css/root"))
         {
             admin.Print(Localizer["NoPermission"]);
@@ -762,6 +792,7 @@ public partial class AdminPlus
 
     private void ShowAdminListMenu(CCSPlayerController admin)
     {
+        if (!IsFeatureEnabled("adminList")) return;
         if (!HasEffectivePermission(admin, "@css/root"))
         {
             admin.Print(Localizer["NoPermission"]);
@@ -806,17 +837,18 @@ public partial class AdminPlus
         var menu = CreateMenu(Localizer["Menu.PlayerCommands"]);
         List<ChatMenuOptionData> options = [];
 
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Ban"], () => ShowPlayerList(admin)));
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Kick"], () => ShowKickPlayerMenu(admin)));
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Slay"], () => ShowSlayMenu(admin)));
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Slap"], () => ShowSlapMenu(admin)));
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Mute"], () => ShowMutePlayerMenu(admin)));
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Gag"], () => ShowGagPlayerMenu(admin)));
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Silence"], () => ShowSilencePlayerMenu(admin)));
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Fun.Teleport.Respawn"], () => ShowRespawnMenu(admin)));
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Money"], () => ShowMoneyMenu(admin)));
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Armor"], () => ShowArmorMenu(admin)));
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Fun.Cat.TeamOps"], () => ShowFunTeamOpsMenu(admin)));
+        if (IsFeatureEnabled("ban")) options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Ban"], () => ShowPlayerList(admin)));
+        if (IsFeatureEnabled("kick")) options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Kick"], () => ShowKickPlayerMenu(admin)));
+        if (IsFeatureEnabled("slay")) options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Slay"], () => ShowSlayMenu(admin)));
+        if (IsFeatureEnabled("slap")) options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Slap"], () => ShowSlapMenu(admin)));
+        if (IsFeatureEnabled("mute")) options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Mute"], () => ShowMutePlayerMenu(admin)));
+        if (IsFeatureEnabled("gag")) options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Gag"], () => ShowGagPlayerMenu(admin)));
+        if (IsFeatureEnabled("silence")) options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Silence"], () => ShowSilencePlayerMenu(admin)));
+        if (IsFeatureEnabled("respawn")) options.Add(new ChatMenuOptionData(Localizer["Menu.Fun.Teleport.Respawn"], () => ShowRespawnMenu(admin)));
+        if (IsFeatureEnabled("money")) options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Money"], () => ShowMoneyMenu(admin)));
+        if (IsFeatureEnabled("armor")) options.Add(new ChatMenuOptionData(Localizer["Menu.Option.Armor"], () => ShowArmorMenu(admin)));
+        if (IsFeatureEnabled("team") || IsFeatureEnabled("swap"))
+            options.Add(new ChatMenuOptionData(Localizer["Menu.Fun.Cat.TeamOps"], () => ShowFunTeamOpsMenu(admin)));
 
         foreach (var menuOptionData in options)
         {
@@ -873,6 +905,7 @@ public partial class AdminPlus
 
     private void ShowKickPlayerMenu(CCSPlayerController admin)
     {
+        if (!IsFeatureEnabled("kick")) return;
         if (!HasEffectivePermission(admin, "@css/generic"))
         {
             admin.Print(Localizer["NoPermission"]);
@@ -892,7 +925,7 @@ public partial class AdminPlus
                 {
                     p.Disconnect(NetworkDisconnectionReason.NETWORK_DISCONNECT_KICKED);
                     string reason = Localizer["Ban.NoReason"];
-                    PlayerExtensions.PrintToAll(Localizer["Player.Kick.Success", admin.PlayerName, SanitizeName(p.PlayerName), reason]);
+                    PlayerExtensions.PrintToOperators(Localizer["Player.Kick.Success", admin.PlayerName, SanitizeName(p.PlayerName), reason]);
                     LogAction($"{admin.PlayerName} kicked {SanitizeName(p.PlayerName)}. Reason: {reason}");
                 }
                 else
@@ -998,6 +1031,8 @@ public partial class AdminPlus
 
     private void ShowCommDurationMenu(CCSPlayerController admin, CCSPlayerController target, string type)
     {
+        if (!IsFeatureEnabled(type switch { "MUTE" => "mute", "GAG" => "gag", _ => "silence" }))
+            return;
         if (!HasEffectivePermission(admin, "@css/chat"))
         {
             admin.Print(Localizer["NoPermission"]);
@@ -1027,6 +1062,8 @@ public partial class AdminPlus
 
     private void ApplyCommunicationPunishment(CCSPlayerController admin, CCSPlayerController target, string type, int duration)
     {
+        if (!IsFeatureEnabled(type switch { "MUTE" => "mute", "GAG" => "gag", _ => "silence" }))
+            return;
         string executorName = admin.PlayerName;
         string targetName = SanitizeName(target.PlayerName);
 
@@ -1036,9 +1073,9 @@ public partial class AdminPlus
             ApplyPunishment(target, "GAG", duration, "", admin);
 
             if (duration == 0)
-                PlayerExtensions.PrintToAll(Localizer["PermaSILENCE", executorName, targetName]);
+                PlayerExtensions.PrintToOperators(Localizer["PermaSILENCE", executorName, targetName]);
             else
-                PlayerExtensions.PrintToAll(Localizer["SILENCE", executorName, targetName, duration]);
+                PlayerExtensions.PrintToOperators(Localizer["SILENCE", executorName, targetName, duration]);
 
             LogAction($"{executorName} silenced {targetName} ({target.SteamID}) for {duration} minutes.");
         }
@@ -1047,9 +1084,9 @@ public partial class AdminPlus
             ApplyPunishment(target, type, duration, "", admin);
 
             if (duration == 0)
-                PlayerExtensions.PrintToAll(Localizer[$"Perma{type}", executorName, targetName]);
+                PlayerExtensions.PrintToOperators(Localizer[$"Perma{type}", executorName, targetName]);
             else
-                PlayerExtensions.PrintToAll(Localizer[$"{type}", executorName, targetName, duration]);
+                PlayerExtensions.PrintToOperators(Localizer[$"{type}", executorName, targetName, duration]);
 
             LogAction($"{executorName} {type.ToLower()}ed {targetName} ({target.SteamID}) for {duration} minutes.");
         }
@@ -1067,14 +1104,17 @@ public partial class AdminPlus
         var menu = CreateMenu(Localizer["Menu.ServerCommands"]);
         List<ChatMenuOptionData> options = [];
 
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Option.ChangeMap"], () => ShowMapSelectionMenu(admin)));
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Fun.Cat.Cleanup"], () => ShowFunCleanupMenu(admin)));
-        options.Add(new ChatMenuOptionData(Localizer["Menu.Option.RoundRestart"], () =>
+        if (IsFeatureEnabled("changeMap"))
+            options.Add(new ChatMenuOptionData(Localizer["Menu.Option.ChangeMap"], () => ShowMapSelectionMenu(admin)));
+        if (IsFeatureEnabled("cleanGroundWeapons"))
+            options.Add(new ChatMenuOptionData(Localizer["Menu.Fun.Cat.Cleanup"], () => ShowFunCleanupMenu(admin)));
+        if (IsFeatureEnabled("restartRound"))
+            options.Add(new ChatMenuOptionData(Localizer["Menu.Option.RoundRestart"], () =>
         {
             if (HasEffectivePermission(admin, "@css/generic"))
             {
                 Server.ExecuteCommand("mp_restartgame 1");
-                PlayerExtensions.PrintToAll(Localizer["Round.Restarted", admin.PlayerName]);
+                PlayerExtensions.PrintToOperators(Localizer["Round.Restarted", admin.PlayerName]);
             }
             else admin.Print(Localizer["NoPermission"]);
         }));
@@ -1094,6 +1134,7 @@ public partial class AdminPlus
 
     private void ShowMapSelectionMenu(CCSPlayerController admin)
     {
+        if (!IsFeatureEnabled("changeMap")) return;
         if (!HasEffectivePermission(admin, "@css/generic"))
         {
             admin.Print(Localizer["NoPermission"]);
@@ -1112,6 +1153,7 @@ public partial class AdminPlus
 
     private void ShowConfirmChangeMapMenu(CCSPlayerController admin, string map)
     {
+        if (!IsFeatureEnabled("changeMap")) return;
         if (!HasEffectivePermission(admin, "@css/generic"))
         {
             admin.Print(Localizer["NoPermission"]);
@@ -1132,7 +1174,7 @@ public partial class AdminPlus
                     return;
                 }
 
-                PlayerExtensions.PrintToAll(Localizer["Map.Changed", admin.PlayerName, map]);
+                PlayerExtensions.PrintToOperators(Localizer["Map.Changed", admin.PlayerName, map]);
                 AddTimer(2.0f, () =>
                 {
                     try 
@@ -1156,6 +1198,7 @@ public partial class AdminPlus
 
     private void ShowPlayerList(CCSPlayerController admin)
     {
+        if (!IsFeatureEnabled("ban")) return;
         if (!HasEffectivePermission(admin, "@css/ban"))
         {
             admin.Print(Localizer["NoPermission"]);
@@ -1262,7 +1305,7 @@ public partial class AdminPlus
                     }
 
                     target.Disconnect(NetworkDisconnectionReason.NETWORK_DISCONNECT_STEAM_BANNED);
-                    PlayerExtensions.PrintToAll(Localizer["IpBan.AddedNick", admin.PlayerName, safeName, reason]);
+                    PlayerExtensions.PrintToOperators(Localizer["IpBan.AddedNick", admin.PlayerName, safeName, reason]);
                     LogAction($"{admin.PlayerName} ip-banned {safeName} ({ip}). Reason: {reason}");
                 }
                 else
@@ -1280,9 +1323,9 @@ public partial class AdminPlus
 
                     target.Disconnect(NetworkDisconnectionReason.NETWORK_DISCONNECT_STEAM_BANNED);
                     if (minutes == 0)
-                        PlayerExtensions.PrintToAll(Localizer["PermabannedReason", admin.PlayerName, safeName, reason]);
+                        PlayerExtensions.PrintToOperators(Localizer["PermabannedReason", admin.PlayerName, safeName, reason]);
                     else
-                        PlayerExtensions.PrintToAll(Localizer["BannedReason", admin.PlayerName, safeName, minutes, reason]);
+                        PlayerExtensions.PrintToOperators(Localizer["BannedReason", admin.PlayerName, safeName, minutes, reason]);
 
                     LogAction($"{admin.PlayerName} banned {safeName} ({steamId}) [IP:{ip}] for {minutes} minutes. Reason: {reason}");
                 }
