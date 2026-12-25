@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'AdminPlus.csproj'
+      - 'RELEASE_NOTES_*.md'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build Release
+        run: dotnet build AdminPlus.sln --configuration Release
+
+      - name: Read release metadata
+        id: metadata
+        shell: bash
+        run: |
+          version="$(sed -n 's#.*<Version>\([^<]*\)</Version>.*#\1#p' AdminPlus.csproj | head -n 1)"
+          notes_file="RELEASE_NOTES_$version.md"
+          test -n "$version"
+          test -f "$notes_file"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "notes_file=$notes_file" >> "$GITHUB_OUTPUT"
+
+      - name: Package plugin
+        env:
+          VERSION: ${{ steps.metadata.outputs.version }}
+        run: |
+          cd BuildOutput/plugins
+          zip -qr "$GITHUB_WORKSPACE/AdminPlus-$VERSION.zip" AdminPlus
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.metadata.outputs.version }}
+          NOTES_FILE: ${{ steps.metadata.outputs.notes_file }}
+        run: |
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists."
+            exit 0
+          fi
+
+          gh release create "$VERSION" "AdminPlus-$VERSION.zip" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "AdminPlus $VERSION" \
+            --notes-file "$NOTES_FILE"

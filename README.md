@@ -411,7 +411,7 @@ Quick map access with aliases:
 
 ## 📋 Changelog
 
-### 🔧 Unreleased (1.0.10)
+### 🔧 Version 1.0.10
 - **Teleport commands**: `css_bring` and `css_goto` use the relevant player's current position. Group `css_bring` selectors skip the command invoker.
 - **HRespawn**: Respawns targets at the invoking admin's position and applies the relocation during spawn handling.
 - **Build**: Added a path-filtered GitHub Actions workflow for Release builds.
