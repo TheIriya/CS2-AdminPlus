@@ -182,7 +182,7 @@ css_clean                                    # Remove all weapons from ground [@
 ```
 css_goto <target>                            # Teleport to player [@css/slay]
 css_bring <target>                           # Bring player to you [@css/slay]
-css_hrespawn <target>                        # Respawn player at last position [@css/slay]
+css_hrespawn <target>                        # Respawn player at your position [@css/slay]
 css_respawn <target>                         # Respawn dead player [@css/cheats]
 css_noclip <target> <0|1>                    # Toggle noclip [@css/cheats]
 css_god <target> <0|1>                       # Toggle godmode [@css/cheats]
@@ -411,7 +411,12 @@ Quick map access with aliases:
 
 ## 📋 Changelog
 
-### 🔧 Version 1.0.9 (Latest)
+### 🔧 Version 1.0.10 (Latest)
+- **Teleport commands**: `css_bring` and `css_goto` use the relevant player's current position. Group `css_bring` selectors skip the command invoker.
+- **HRespawn**: Respawns targets at the invoking admin's position and applies the relocation during spawn handling.
+- **Build**: Added a path-filtered GitHub Actions workflow for Release builds.
+
+### 🔧 Version 1.0.9
 - **Localization**: Added complete Simplified Chinese translations and made Chinese the default language.
 - **Configuration**: Added per-feature switches in `adminplus_config.json`, including map changes, weapon gives, slay, and the admin menu.
 - **Operator messages**: Admin action notifications are limited to operators, configurable with `operatorPermission`.
@@ -529,7 +534,7 @@ Quick map access with aliases:
 If you encounter any issues or bugs:
 1. Check the [GitHub Issues](https://github.com/debr1sj/CS2-AdminPlus/issues) first
 2. Create a new issue with:
-   - **Plugin version**: AdminPlus v1.0.9
+   - **Plugin version**: AdminPlus v1.0.10
    - **CounterStrikeSharp version**: Your CSS version
    - **Error logs**: Any console errors
    - **Steps to reproduce**: How to trigger the bug

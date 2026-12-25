@@ -1,0 +1,36 @@
+name: Build
+
+on:
+  push:
+    paths:
+      - '**.cs'
+      - 'AdminPlus.csproj'
+      - 'AdminPlus.sln'
+      - 'lang/**'
+      - '.github/workflows/**'
+  pull_request:
+    paths:
+      - '**.cs'
+      - 'AdminPlus.csproj'
+      - 'AdminPlus.sln'
+      - 'lang/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build
+        run: dotnet build AdminPlus.sln --configuration Release

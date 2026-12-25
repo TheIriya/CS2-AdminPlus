@@ -26,6 +26,8 @@ public partial class AdminPlus
     private enum FunTimer { Beacon, Freeze, FreezeLoop, Shake, Drug, DrugEnd, Blind }
     private readonly Dictionary<ulong, Dictionary<FunTimer, Timer>> _funTimers = new();
     private readonly Dictionary<ulong, Vector> _lastDeathPosFun = new();
+    private readonly Dictionary<ulong, (Vector Position, long RequestId)> _pendingHRespawnPositions = new();
+    private long _nextHRespawnRequestId;
     private readonly Dictionary<ulong, MoveType_t> _prevMoveType = new();
     private readonly Dictionary<ulong, Vector> _freezeAnchor = new();
     private readonly Dictionary<ulong, CEnvShake> _activeShakes = new();
@@ -33,6 +35,18 @@ public partial class AdminPlus
 
     private int _ctDefaultHealth = 100;
     private int _tDefaultHealth = 100;
+
+    [GameEventHandler(HookMode.Pre)]
+    public HookResult Fun_OnPlayerSpawnPre(EventPlayerSpawn @event, GameEventInfo info)
+    {
+        var player = @event.Userid;
+        if (player == null || !player.IsValid) return HookResult.Continue;
+
+        if (_pendingHRespawnPositions.TryGetValue(player.SteamID, out var pendingHRespawn))
+            TryApplyPendingHRespawn(player, pendingHRespawn.RequestId);
+
+        return HookResult.Continue;
+    }
 
     [GameEventHandler]
     public HookResult Fun_OnPlayerSpawn(EventPlayerSpawn @event, GameEventInfo info)
@@ -43,6 +57,19 @@ public partial class AdminPlus
         RemoveAllFunTimers(p);
 
         _lastDeathPosFun.Remove(p.SteamID);
+
+        if (_pendingHRespawnPositions.TryGetValue(p.SteamID, out var pendingHRespawn))
+        {
+            var requestId = pendingHRespawn.RequestId;
+            TryApplyPendingHRespawn(p, requestId);
+            if (_pendingHRespawnPositions.ContainsKey(p.SteamID))
+            {
+                Server.NextFrame(() => TryApplyPendingHRespawn(p, requestId));
+                AddTimer(0.1f, () => TryApplyPendingHRespawn(p, requestId));
+                AddTimer(0.5f, () => TryApplyPendingHRespawn(p, requestId));
+                AddTimer(1.0f, () => TryApplyPendingHRespawn(p, requestId));
+            }
+        }
 
         AddTimer(0.05f, () =>
         {
@@ -80,6 +107,7 @@ public partial class AdminPlus
         if (p == null) return HookResult.Continue;
         RemoveAllFunTimers(p);
         _lastDeathPosFun.Remove(p.SteamID);
+        _pendingHRespawnPositions.Remove(p.SteamID);
         p.RemoveLastCoord();
         return HookResult.Continue;
     }
@@ -99,8 +127,8 @@ public partial class AdminPlus
         AddPermCmd("@css/slay", "css_clean", "- Clean weapons on the ground", CmdClean);
         AddPermCmd("@css/slay", "css_goto", "<#userid|name> - Teleport to player", CmdGoto);
         AddPermCmd("@css/slay", "css_bring", "<#userid|name|all @ commands> - Bring", CmdBring);
-        AddPermCmd("@css/slay", "css_hrespawn", "<#userid|name> - Respawn at last pos", CmdHRespawn);
-        AddPermCmd("@css/slay", "css_1up", "<#userid|name> - Respawn at last pos", CmdHRespawn);
+        AddPermCmd("@css/slay", "css_hrespawn", "<#userid|name> - Respawn at your position", CmdHRespawn);
+        AddPermCmd("@css/slay", "css_1up", "<#userid|name> - Respawn at your position", CmdHRespawn);
         AddPermCmd("@css/slay", "css_drug", "<#userid|name|all @ commands> <time>", CmdDrug);
         AddPermCmd("@css/slay", "css_undrug", "<#userid|name|all @ commands>", CmdUnDrug);
         AddPermCmd("@css/slay", "css_glow", "<#userid|name|all @ commands> <color>", CmdGlow);
@@ -269,6 +297,7 @@ public partial class AdminPlus
             }
             _funTimers.Clear();
             _lastDeathPosFun.Clear();
+            _pendingHRespawnPositions.Clear();
             _prevMoveType.Clear();
             _freezeAnchor.Clear();
             _activeShakes.Clear();
@@ -660,14 +689,28 @@ public partial class AdminPlus
         });
     }
 
-    private void SafeRespawn(CCSPlayerController t)
+    private bool SafeRespawn(CCSPlayerController t)
     {
         try
         {
-            if (t == null || !t.IsValid || t.PawnIsAlive) return;
+            if (t == null || !t.IsValid || t.PawnIsAlive) return false;
             t.Respawn();
+            return true;
         }
-        catch { }
+        catch { return false; }
+    }
+
+    private void TryApplyPendingHRespawn(CCSPlayerController player, long requestId)
+    {
+        if (!player.IsValid || !_pendingHRespawnPositions.TryGetValue(player.SteamID, out var pending) || pending.RequestId != requestId)
+            return;
+
+        var pawn = player.PlayerPawn?.Value;
+        if (pawn == null || !pawn.IsValid || !player.PawnIsAlive || pawn.AbsOrigin == null) return;
+
+        var destination = pending.Position;
+        pawn.Teleport(new Vector(destination.X, destination.Y, destination.Z), pawn.AbsRotation, new Vector(0, 0, 0));
+        _pendingHRespawnPositions.Remove(player.SteamID);
     }
 
     private void CmdNoclip(CCSPlayerController? caller, CommandInfo info)
@@ -1039,12 +1082,10 @@ public partial class AdminPlus
         if (effectiveInvoker.SteamID == target.SteamID)
         { SendErrorMessage(effectiveInvoker, "CannotTargetSelf", Localizer["CannotTargetSelf"]); return; }
         var adminPawn = effectiveInvoker.PlayerPawn?.Value; var targetPawn = target.PlayerPawn?.Value;
-        if (adminPawn?.AbsOrigin == null || adminPawn.AbsRotation == null || targetPawn?.AbsOrigin == null || targetPawn.AbsRotation == null) return;
+        if (adminPawn?.AbsOrigin == null || adminPawn.AbsRotation == null || targetPawn?.AbsOrigin == null) return;
 
-        float yaw = (float)(Math.PI / 180.0) * adminPawn.AbsRotation.Y;
         var pos = targetPawn.AbsOrigin;
-        var forward = new Vector((float)Math.Cos(yaw), (float)Math.Sin(yaw), 0f);
-        var dest = new Vector(pos.X + forward.X * 80f, pos.Y + forward.Y * 80f, pos.Z + 5f);
+        var dest = new Vector(pos.X, pos.Y, pos.Z);
         adminPawn.Teleport(dest, adminPawn.AbsRotation, new Vector(0, 0, 0));
         effectiveInvoker.Print(Localizer["css_goto", effectiveInvoker.PlayerName ?? effectiveInvoker.SteamID.ToString(), target.PlayerName ?? target.SteamID.ToString()]);
         
@@ -1067,17 +1108,19 @@ public partial class AdminPlus
         }
         if (info.ArgCount < 2) { SendUsageMessage(effectiveInvoker, "Fun.Bring.Usage", "Usage: css_bring <target>"); return; }
 
-        if (!ResolveTargets(effectiveInvoker, info.GetArg(1), true, false, false, out var players, out var admin, out var label, out _, allowBots: true))
+        if (!ResolveTargets(effectiveInvoker, info.GetArg(1), true, false, false, out var players, out var admin, out var label, out var scope, allowBots: true))
         { SendErrorMessage(effectiveInvoker, "NoMatchingClient", Localizer["NoMatchingClient"]); return; }
 
-        if (players.Any(p => p.SteamID == effectiveInvoker.SteamID))
+        if (scope == TargetScope.Single && players.Any(p => p.SteamID == effectiveInvoker.SteamID))
         { SendErrorMessage(effectiveInvoker, "CannotTargetSelf", Localizer["CannotTargetSelf"]); return; }
 
-        var adminPawn = effectiveInvoker.PlayerPawn?.Value; if (adminPawn?.AbsOrigin == null || adminPawn.AbsRotation == null) return;
-        float yaw = (float)(Math.PI / 180.0) * adminPawn.AbsRotation.Y;
+        players = players.Where(p => p.SteamID != effectiveInvoker.SteamID).ToList();
+        if (players.Count == 0)
+        { SendErrorMessage(effectiveInvoker, "NoMatchingClient", Localizer["NoMatchingClient"]); return; }
+
+        var adminPawn = effectiveInvoker.PlayerPawn?.Value; if (adminPawn?.AbsOrigin == null) return;
         var basePos = adminPawn.AbsOrigin;
-        var fwd = new Vector((float)Math.Cos(yaw), (float)Math.Sin(yaw), 0f);
-        var bringPos = new Vector(basePos.X + fwd.X * 80f, basePos.Y + fwd.Y * 80f, basePos.Z + 5f);
+        var bringPos = new Vector(basePos.X, basePos.Y, basePos.Z);
         foreach (var t in players)
         {
             var pawn = t.PlayerPawn?.Value; if (pawn?.AbsOrigin == null) continue;
@@ -1100,33 +1143,56 @@ public partial class AdminPlus
         { SendErrorMessage(caller, "OnlyDead", Localizer["OnlyDead"]); return; }
 
         var t = players[0];
-        if (_lastDeathPosFun.TryGetValue(t.SteamID, out var v) || t.TryGetLastCoord(out v))
+        var effectiveInvoker = caller;
+        if (effectiveInvoker == null || !effectiveInvoker.IsValid)
         {
-            var adjustedPos = new Vector(v.X, v.Y, v.Z + 10);
-            
-            SafeRespawn(t);
-            
-            void tp() 
-            { 
-                var pawn = t.PlayerPawn?.Value; 
-                if (pawn != null && pawn.IsValid && t.IsValid) 
-                {
-                    pawn.Teleport(adjustedPos, pawn.AbsRotation, new Vector(0, 0, 0));
-                }
+            if (!string.IsNullOrEmpty(AdminPlus._menuInvokerName))
+            {
+                effectiveInvoker = Utilities.GetPlayers()
+                    .FirstOrDefault(p => p != null && p.IsValid && !p.IsBot && string.Equals(p.PlayerName, AdminPlus._menuInvokerName, StringComparison.Ordinal));
             }
-            
-            AddTimer(0.2f, tp);
-            AddTimer(0.5f, tp);
-            AddTimer(1.0f, tp);
-            AddTimer(1.5f, tp);
-
-            PlayerExtensions.PrintToOperators(Localizer["css_hrespawn", admin, label]);
-            
-            AddTimer(0.1f, () => {
-                _ = Discord.SendAdminActionLog("hrespawn", t.PlayerName, t.SteamID, admin, caller?.SteamID ?? 0UL, "", this);
-            });
         }
-        else SendErrorMessage(caller, "NoDeathPos", Localizer["NoDeathPos"]);
+
+        Vector? destination = null;
+        var invokerPawn = effectiveInvoker?.PlayerPawn?.Value;
+        if (invokerPawn?.AbsOrigin != null && invokerPawn.AbsRotation != null)
+        {
+            float yaw = (float)(Math.PI / 180.0) * invokerPawn.AbsRotation.Y;
+            var origin = invokerPawn.AbsOrigin;
+            destination = new Vector(origin.X + (float)Math.Cos(yaw) * 80f, origin.Y + (float)Math.Sin(yaw) * 80f, origin.Z + 5f);
+        }
+        else if (_lastDeathPosFun.TryGetValue(t.SteamID, out var deathPos) || t.TryGetLastCoord(out deathPos))
+        {
+            destination = new Vector(deathPos.X, deathPos.Y, deathPos.Z + 10f);
+        }
+
+        if (destination == null)
+        {
+            SendErrorMessage(caller, "NoDeathPos", Localizer["NoDeathPos"]);
+            return;
+        }
+
+        var requestId = ++_nextHRespawnRequestId;
+        _pendingHRespawnPositions[t.SteamID] = (destination, requestId);
+        AddTimer(3f, () =>
+        {
+            if (_pendingHRespawnPositions.TryGetValue(t.SteamID, out var pending) && pending.RequestId == requestId)
+                _pendingHRespawnPositions.Remove(t.SteamID);
+        });
+
+        if (!SafeRespawn(t))
+        {
+            _pendingHRespawnPositions.Remove(t.SteamID);
+            SendErrorMessage(caller, "OnlyDead", Localizer["OnlyDead"]);
+            return;
+        }
+        TryApplyPendingHRespawn(t, requestId);
+
+        PlayerExtensions.PrintToOperators(Localizer["css_hrespawn", admin, label]);
+        AddTimer(0.1f, () =>
+        {
+            _ = Discord.SendAdminActionLog("hrespawn", t.PlayerName, t.SteamID, admin, caller?.SteamID ?? 0UL, "", this);
+        });
     }
 
     private void CmdGlow(CCSPlayerController? caller, CommandInfo info)
