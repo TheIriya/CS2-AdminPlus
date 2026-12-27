@@ -207,7 +207,13 @@ public partial class AdminPlus
         targetLabel = ""; scope = TargetScope.Single;
         if (string.IsNullOrWhiteSpace(token)) return false;
 
-        if (TryParseTeamSelector(token, out var selTeam, out scope))
+        if (IsSelfSelector(token))
+        {
+            if (invoker is not { IsValid: true } || (!allowBots && invoker.IsBot)) return false;
+            targets.Add(invoker);
+            targetLabel = invoker.PlayerName;
+        }
+        else if (TryParseTeamSelector(token, out var selTeam, out scope))
         {
             var q = Utilities.GetPlayers().Where(p => p != null && p.IsValid);
             if (!allowBots) q = q.Where(p => !p.IsBot);
@@ -1154,12 +1160,10 @@ public partial class AdminPlus
         }
 
         Vector? destination = null;
-        var invokerPawn = effectiveInvoker?.PlayerPawn?.Value;
-        if (invokerPawn?.AbsOrigin != null && invokerPawn.AbsRotation != null)
+        var invokerOrigin = effectiveInvoker?.PlayerPawn?.Value?.AbsOrigin;
+        if (invokerOrigin != null)
         {
-            float yaw = (float)(Math.PI / 180.0) * invokerPawn.AbsRotation.Y;
-            var origin = invokerPawn.AbsOrigin;
-            destination = new Vector(origin.X + (float)Math.Cos(yaw) * 80f, origin.Y + (float)Math.Sin(yaw) * 80f, origin.Z + 5f);
+            destination = new Vector(invokerOrigin.X, invokerOrigin.Y, invokerOrigin.Z);
         }
         else if (_lastDeathPosFun.TryGetValue(t.SteamID, out var deathPos) || t.TryGetLastCoord(out deathPos))
         {

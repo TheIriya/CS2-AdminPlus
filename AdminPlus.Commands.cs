@@ -182,7 +182,7 @@ public partial class AdminPlus
         int damage = 0;
         if (info.ArgCount >= 3) int.TryParse(info.GetArg(2), NumberStyles.Integer, CultureInfo.InvariantCulture, out damage);
 
-        var targets = ResolveTargetsMultiWithBots(targetTok, onlyAlive: true);
+        var targets = ResolveTargetsMulti(targetTok, caller, onlyAlive: true, allowBots: true);
         if (targets.Count == 0)
         { SendErrorMessage(caller, "NoMatchingClient", Localizer["NoMatchingClient"]); return; }
 
@@ -233,7 +233,7 @@ public partial class AdminPlus
         string label;
         string message;
         
-        if (targetTok.StartsWith("@"))
+        if (targetTok.StartsWith("@") && !IsSelfSelector(targetTok))
         {
             switch (targetTok.ToLowerInvariant())
             {
@@ -315,7 +315,7 @@ public partial class AdminPlus
         { SendUsageMessage(caller, "Slay.Usage", "Usage: !slay <target>"); return; }
 
         string targetTok = info.GetArg(1);
-        var targets = ResolveTargetsMultiWithBots(targetTok, onlyAlive: true);
+        var targets = ResolveTargetsMulti(targetTok, caller, onlyAlive: true, allowBots: true);
         if (targets.Count == 0)
         { SendErrorMessage(caller, "OnlyAlive", Localizer["OnlyAlive"]); return; }
 
@@ -340,7 +340,7 @@ public partial class AdminPlus
         string label;
         string message;
         
-        if (targetTok.StartsWith("@"))
+        if (targetTok.StartsWith("@") && !IsSelfSelector(targetTok))
         {
             switch (targetTok.ToLowerInvariant())
             {
@@ -410,7 +410,7 @@ public partial class AdminPlus
         var targetTok = info.GetArg(1);
         var newName = string.Join(' ', Enumerable.Range(2, info.ArgCount - 2).Select(i => info.GetArg(i)));
 
-        var targets = ResolveTargetsMulti(targetTok, onlyAlive: false);
+        var targets = ResolveTargetsMulti(targetTok, caller, onlyAlive: false);
         if (targets.Count == 0)
         { SendErrorMessage(caller, "NoMatchingClient", Localizer["NoMatchingClient"]); return; }
 
@@ -460,7 +460,7 @@ public partial class AdminPlus
             return;
         }
 
-        var targets = ResolveTargetsMultiWithBots(targetTok, onlyAlive: true);
+        var targets = ResolveTargetsMulti(targetTok, caller, onlyAlive: true, allowBots: true);
         if (targets.Count == 0)
         { SendErrorMessage(caller, "NoMatchingClient", Localizer["NoMatchingClient"]); return; }
 
@@ -495,7 +495,7 @@ public partial class AdminPlus
         string label;
         string message;
         
-        if (targetTok.StartsWith("@"))
+        if (targetTok.StartsWith("@") && !IsSelfSelector(targetTok))
         {
             switch (targetTok.ToLowerInvariant())
             {
@@ -587,7 +587,7 @@ public partial class AdminPlus
             return;
         }
 
-        var targets = ResolveTargetsMultiWithBots(targetTok, onlyAlive: true);
+        var targets = ResolveTargetsMulti(targetTok, caller, onlyAlive: true, allowBots: true);
         if (targets.Count == 0)
         { SendErrorMessage(caller, "NoMatchingClient", Localizer["NoMatchingClient"]); return; }
 
@@ -629,7 +629,7 @@ public partial class AdminPlus
         string label;
         string message;
         
-        if (targetTok.StartsWith("@"))
+        if (targetTok.StartsWith("@") && !IsSelfSelector(targetTok))
         {
             switch (targetTok.ToLowerInvariant())
             {
@@ -705,34 +705,25 @@ public partial class AdminPlus
         try { player.ExecuteClientCommand($"name \"{desired}\""); } catch { }
     }
 
-    private List<CCSPlayerController> ResolveTargetsMulti(string token, bool onlyAlive)
+    private static bool IsSelfSelector(string token) =>
+        string.Equals(token.Trim(), "@me", StringComparison.OrdinalIgnoreCase);
+
+    private List<CCSPlayerController> ResolveTargetsMulti(string token, CCSPlayerController? caller, bool onlyAlive, bool allowBots = false)
     {
-        var players = Utilities.GetPlayers()?.Where(p => p != null && p.IsValid && !p.IsBot).ToList() ?? new();
+        if (IsSelfSelector(token))
+        {
+            if (caller is not { IsValid: true } || (!allowBots && caller.IsBot) || (onlyAlive && !caller.PawnIsAlive))
+                return new();
+            return new() { caller };
+        }
+
         if (token.StartsWith("@"))
         {
             var teamList = GetPlayersFromTeamInput(token);
             return onlyAlive ? teamList.Where(p => p.PawnIsAlive).ToList() : teamList;
         }
 
-        if (token.StartsWith("#") && int.TryParse(token.AsSpan(1), out var uid))
-        {
-            var p = players.FirstOrDefault(x => x.UserId == uid);
-            return p != null ? new List<CCSPlayerController> { p } : new();
-        }
-
-        var matches = players.Where(p => !string.IsNullOrEmpty(p.PlayerName) && p.PlayerName!.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
-        return onlyAlive ? matches.Where(p => p.PawnIsAlive).ToList() : matches;
-    }
-
-    private List<CCSPlayerController> ResolveTargetsMultiWithBots(string token, bool onlyAlive)
-    {
-        var players = Utilities.GetPlayers()?.Where(p => p != null && p.IsValid).ToList() ?? new();
-        if (token.StartsWith("@"))
-        {
-            var teamList = GetPlayersFromTeamInput(token);
-            return onlyAlive ? teamList.Where(p => p.PawnIsAlive).ToList() : teamList;
-        }
-
+        var players = Utilities.GetPlayers()?.Where(p => p != null && p.IsValid && (allowBots || !p.IsBot)).ToList() ?? new();
         if (token.StartsWith("#") && int.TryParse(token.AsSpan(1), out var uid))
         {
             var p = players.FirstOrDefault(x => x.UserId == uid);
@@ -1118,8 +1109,11 @@ public partial class AdminPlus
         });
     }
 
-    private CCSPlayerController? FindPlayerByNameOrId(string input)
+    private CCSPlayerController? FindPlayerByNameOrId(string input, CCSPlayerController? caller)
     {
+        if (IsSelfSelector(input))
+            return caller is { IsValid: true } ? caller : null;
+
         var players = Utilities.GetPlayers();
         if (players == null) return null;
 
@@ -1162,7 +1156,7 @@ public partial class AdminPlus
             return null;
         }
 
-        var target = FindPlayerByNameOrId(targetInput);
+        var target = FindPlayerByNameOrId(targetInput, caller);
         if (target == null)
         {
             errorMessage = "No matching player found.";

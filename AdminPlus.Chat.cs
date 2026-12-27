@@ -116,7 +116,7 @@ public partial class AdminPlus
                 }
                 var token = parts[0];
                 var msg = parts[1];
-                var target = FindPlayerByNameOrId(token);
+                var target = FindPlayerByNameOrId(token, caller);
                 if (target == null || !target.IsValid)
                 {
                     caller.Print(Localizer["NoMatchingClient"]);
@@ -231,7 +231,7 @@ public partial class AdminPlus
         }
         var token = info.GetArg(1);
         var msg = string.Join(' ', Enumerable.Range(2, info.ArgCount - 2).Select(i => info.GetArg(i)));
-        var target = FindPlayerByNameOrId(token);
+        var target = FindPlayerByNameOrId(token, caller);
         if (target == null || !target.IsValid)
         { if (caller != null) caller.Print(Localizer["NoMatchingClient"]); else Console.WriteLine(Localizer["NoMatchingClient"]); return; }
         if (caller == null) { Console.WriteLine($"[AdminPlus] psay to {target.PlayerName}: {msg}"); target.Print(msg); return; }

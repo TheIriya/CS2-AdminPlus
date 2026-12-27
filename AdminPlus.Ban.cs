@@ -89,7 +89,7 @@ public partial class AdminPlus
             return;
         }
 
-        var target = GetPlayerFromInput(targetInput, true); 
+        var target = GetPlayerFromInput(targetInput, caller, true);
 
         if (target == null && caller != null && caller.IsValid)
         {
@@ -288,7 +288,7 @@ public partial class AdminPlus
         }
 
         string input = info.GetArg(1);
-        var target = GetPlayerFromInput(input, true);
+        var target = GetPlayerFromInput(input, caller, true);
 
         string ip = input;
         string displayName = ip;
@@ -384,14 +384,14 @@ public partial class AdminPlus
         
         if (!key.Contains("STEAM_") && !key.Contains("."))
         {
-            var target = GetPlayerFromInput(key, true);
+            var target = GetPlayerFromInput(key, caller, true);
             if (target != null && target.IsValid)
             {
                 key = target.SteamID.ToString();
             }
             else
             {
-                string foundSteamId = FindSteamIdByName(key);
+                string foundSteamId = IsSelfSelector(key) ? string.Empty : FindSteamIdByName(key);
                 if (!string.IsNullOrEmpty(foundSteamId))
                 {
                     key = foundSteamId;
@@ -742,8 +742,11 @@ public partial class AdminPlus
         });
     }
 
-    private CCSPlayerController? GetPlayerFromInput(string input, bool forConsole = false)
+    private CCSPlayerController? GetPlayerFromInput(string input, CCSPlayerController? caller, bool forConsole)
     {
+        if (IsSelfSelector(input))
+            return caller is { IsValid: true } ? caller : null;
+
         var players = Utilities.GetPlayers();
         if (players == null) return null;
 

@@ -464,7 +464,7 @@ public partial class AdminPlus
         }
 
         var targetInput = info.GetArg(1);
-        var target = FindPlayerByNameOrId(targetInput);
+        var target = FindPlayerByNameOrId(targetInput, caller);
 
         if (target == null)
         {
@@ -517,7 +517,7 @@ public partial class AdminPlus
         }
 
         var targetInput = info.GetArg(1);
-        var target = FindPlayerByNameOrId(targetInput);
+        var target = FindPlayerByNameOrId(targetInput, caller);
 
         if (target == null)
         {
@@ -596,7 +596,7 @@ public partial class AdminPlus
     private void HandlePunishment(CCSPlayerController? caller, CommandInfo info, string type)
     {
         var targetInput = info.GetArg(1);
-        var target = FindPlayerByNameOrId(targetInput);
+        var target = FindPlayerByNameOrId(targetInput, caller);
 
         if (target == null)
         {
@@ -643,7 +643,7 @@ public partial class AdminPlus
     private void HandleUnpunishment(CCSPlayerController? caller, CommandInfo info, string type)
     {
         var targetInput = info.GetArg(1);
-        var target = FindPlayerByNameOrId(targetInput);
+        var target = FindPlayerByNameOrId(targetInput, caller);
 
         if (target == null)
         {

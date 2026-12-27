@@ -104,6 +104,8 @@ After editing the file, reload the map or restart the server so bindings apply.
 
 ## 📖 Commands
 
+Use `@me` as the player target to select yourself in-game. For example, `!noclip @me 1` toggles noclip on for you. The server console has no player associated with `@me`.
+
 ### 🔨 Ban System Commands
 ```
 css_ban <target> [duration] [reason]        # Ban a player temporarily or permanently [@css/ban]
