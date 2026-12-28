@@ -501,7 +501,7 @@
   "Help.Console.God.Usage": "css_god <hedef> - Oyuncuya tanrı modu verir",
   "Help.Console.Ungod.Usage": "css_ungod <hedef> - Tanrı modunu kaldırır",
   "Help.Console.Hp.Usage": "css_hp <hedef> <miktar> - Canı ayarlar",
-  "Help.Console.Money.Usage": "css_money <hedef> <miktar> - Parayı ayarlar (0-20000)",
+  "Help.Console.Money.Usage": "css_money <hedef> <miktar> - Parayı ayarlar",
   "Help.Console.Armor.Usage": "css_armor <hedef> <miktar> - Zırhı ayarlar",
   "Help.Console.Speed.Usage": "css_speed <hedef> <değer> - Hızı ayarlar",
   "Help.Console.Unspeed.Usage": "css_unspeed <hedef> - Hızı normale döndürür",

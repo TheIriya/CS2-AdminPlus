@@ -501,7 +501,7 @@
   "Help.Console.God.Usage": "css_god <Ziel> - Gibt Spieler Gott-Modus",
   "Help.Console.Ungod.Usage": "css_ungod <Ziel> - Entfernt Gott-Modus",
   "Help.Console.Hp.Usage": "css_hp <Ziel> <Betrag> - Setzt Leben",
-  "Help.Console.Money.Usage": "css_money <Ziel> <Betrag> - Setzt Geld (0-20000)",
+  "Help.Console.Money.Usage": "css_money <Ziel> <Betrag> - Setzt Geld",
   "Help.Console.Armor.Usage": "css_armor <Ziel> <Betrag> - Setzt Rüstung",
   "Help.Console.Speed.Usage": "css_speed <Ziel> <Wert> - Setzt Geschwindigkeit",
   "Help.Console.Unspeed.Usage": "css_unspeed <Ziel> - Setzt Geschwindigkeit auf normal zurück",

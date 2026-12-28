@@ -501,7 +501,7 @@
   "Help.Console.God.Usage": "css_god <цель> - Дает игроку режим бога",
   "Help.Console.Ungod.Usage": "css_ungod <цель> - Убирает режим бога",
   "Help.Console.Hp.Usage": "css_hp <цель> <количество> - Устанавливает здоровье",
-  "Help.Console.Money.Usage": "css_money <цель> <количество> - Устанавливает деньги (0-20000)",
+  "Help.Console.Money.Usage": "css_money <цель> <количество> - Устанавливает деньги",
   "Help.Console.Armor.Usage": "css_armor <цель> <количество> - Устанавливает броню",
   "Help.Console.Speed.Usage": "css_speed <цель> <значение> - Устанавливает скорость",
   "Help.Console.Unspeed.Usage": "css_unspeed <цель> - Сбрасывает скорость до нормальной",

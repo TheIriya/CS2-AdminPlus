@@ -501,7 +501,7 @@
   "Help.Console.God.Usage": "css_god <目标> - 为玩家开启无敌模式",
   "Help.Console.Ungod.Usage": "css_ungod <目标> - 关闭无敌模式",
   "Help.Console.Hp.Usage": "css_hp <目标> <数值> - 设置生命值",
-  "Help.Console.Money.Usage": "css_money <目标> <数值> - 设置金钱（0-20000）",
+  "Help.Console.Money.Usage": "css_money <目标> <数值> - 设置金钱",
   "Help.Console.Armor.Usage": "css_armor <目标> <数值> - 设置护甲",
   "Help.Console.Speed.Usage": "css_speed <目标> <数值> - 设置速度",
   "Help.Console.Unspeed.Usage": "css_unspeed <目标> - 将速度重置为正常值",

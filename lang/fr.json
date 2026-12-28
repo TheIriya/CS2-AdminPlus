@@ -501,7 +501,7 @@
   "Help.Console.God.Usage": "css_god <cible> - Donne le mode dieu",
   "Help.Console.Ungod.Usage": "css_ungod <cible> - Retire le mode dieu",
   "Help.Console.Hp.Usage": "css_hp <cible> <valeur> - Définit la vie",
-  "Help.Console.Money.Usage": "css_money <cible> <montant> - Définit l’argent (0-20000)",
+  "Help.Console.Money.Usage": "css_money <cible> <montant> - Définit l’argent",
   "Help.Console.Armor.Usage": "css_armor <cible> <montant> - Définit l’armure",
   "Help.Console.Speed.Usage": "css_speed <cible> <valeur> - Définit la vitesse",
   "Help.Console.Unspeed.Usage": "css_unspeed <cible> - Réinitialise la vitesse",

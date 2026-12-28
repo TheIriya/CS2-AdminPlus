@@ -413,6 +413,9 @@ Quick map access with aliases:
 
 ## 📋 Changelog
 
+### 🔧 Version 1.0.11
+- **Money command**: Removed the 20,000 balance limit from `!money` / `css_money` and updated localized help text.
+
 ### 🔧 Version 1.0.10
 - **Teleport commands**: `css_bring` and `css_goto` use the relevant player's current position. Group `css_bring` selectors skip the command invoker.
 - **HRespawn**: Respawns targets at the invoking admin's position and applies the relocation during spawn handling.
@@ -536,7 +539,7 @@ Quick map access with aliases:
 If you encounter any issues or bugs:
 1. Check the [GitHub Issues](https://github.com/debr1sj/CS2-AdminPlus/issues) first
 2. Create a new issue with:
-   - **Plugin version**: AdminPlus v1.0.10
+   - **Plugin version**: AdminPlus v1.0.11
    - **CounterStrikeSharp version**: Your CSS version
    - **Error logs**: Any console errors
    - **Steps to reproduce**: How to trigger the bug

@@ -447,12 +447,13 @@ public partial class AdminPlus
         { SendUsageMessage(caller, "Money.Usage", "Usage: css_money <target> <amount>"); return; }
 
         var targetTok = info.GetArg(1);
-        if (!int.TryParse(info.GetArg(2), NumberStyles.Integer, CultureInfo.InvariantCulture, out int moneyAmount))
+        if (!int.TryParse(info.GetArg(2), NumberStyles.Integer, CultureInfo.InvariantCulture, out int requestedAmount))
         {
             SendErrorMessage(caller, "Money.InvalidAmount", "Invalid money amount!");
             return;
         }
 
+        int moneyAmount = Math.Max(0, requestedAmount);
         var teamPlayers = GetPlayersFromTeamInput(targetTok);
         if (teamPlayers.Count > 0)
         {
@@ -475,14 +476,12 @@ public partial class AdminPlus
         {
             if (target == null || !target.IsValid || !target.PawnIsAlive) continue;
             
-            int clampedMoney = Math.Max(0, Math.Min(20000, moneyAmount));
-            
             try
             {
                 Server.NextFrame(() => {
                     if (target.IsValid && target.PawnIsAlive && target.InGameMoneyServices != null)
                     {
-                        target.InGameMoneyServices.Account = clampedMoney;
+                        target.InGameMoneyServices.Account = moneyAmount;
                         Utilities.SetStateChanged(target, "CCSPlayerController", "m_pInGameMoneyServices");
                         
                     }
@@ -787,8 +786,6 @@ public partial class AdminPlus
         string teamName = GetTeamName(teamInput);
         int affectedCount = 0;
 
-        int clampedMoney = Math.Max(0, Math.Min(20000, moneyAmount));
-
         foreach (var target in teamPlayers)
         {
             if (target != null && target.IsValid && target.PawnIsAlive)
@@ -804,7 +801,7 @@ public partial class AdminPlus
                     Server.NextFrame(() => {
                         if (target.IsValid && target.PawnIsAlive && target.InGameMoneyServices != null)
                         {
-                            target.InGameMoneyServices.Account = clampedMoney;
+                            target.InGameMoneyServices.Account = moneyAmount;
                             Utilities.SetStateChanged(target, "CCSPlayerController", "m_pInGameMoneyServices");
                             
                         }
